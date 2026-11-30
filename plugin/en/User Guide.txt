@@ -1,5 +1,5 @@
-﻿================================================================
-  Local Quad Retopo (LocalQuadRetopo) - User Guide    Version 1.4.4
+================================================================
+  Local Quad Retopo (LocalQuadRetopo) - User Guide    Version 1.5.0
 ================================================================
 
 For installation, first read "README.txt" in the same folder. This
@@ -10,9 +10,10 @@ guide explains how to use the plug-in.
 ----------------------------------------------------------------
 
 Mask an area of a model in ZBrush and the plug-in rebuilds that area
-as quads. Faces outside the mask stay exactly as they were, and the
-new and old parts meet point for point along the mask border, with
-no gaps and no overlaps.
+as quads. The new patch welds to the existing mesh at the mask border.
+If the patch needs one more boundary vertex, the plug-in can add
+a shared midpoint and split one adjacent face along the seam.
+The existing vertices on the preserved side stay in place.
 
 Typical uses:
   - triangle areas left behind by Sculptris Pro or DynaMesh
@@ -51,6 +52,29 @@ Location: ZPlugin > Local Quad Retopo
       Rebuilds the whole area as quads of even size, with a
       honeycomb-like edge flow. Does not use ZRemesher, is faster,
       and works for almost any mask shape.
+
+  Local ZRemesh
+      Runs ZBrush's own ZRemesher on the masked area only. Unlike the regular layout it uses your own
+      settings in Tool > Geometry > ZRemesher (adaptive size, keep
+      groups, smooth groups, detect edges) and follows ZRemesher
+      guide curves drawn on the model. When ZRemesher's result joins
+      the mask border it is used as it is; otherwise its regular
+      block is kept and a ring of transition faces is added. The face
+      count comes from the slider above (0 = automatic). It does not
+      run when the masked area passes through itself a lot (ZRemesher
+      may crash); the top bar suggests Local DynaMesh or honeycomb.
+
+  Local DynaMesh
+      DynaMeshes the masked area and welds the resulting quads to the
+      existing mesh along the border.
+      The plug-in cuts the masked area with a margin out of the model,
+      closes it into a thin slab, DynaMeshes that slab on a copy, and
+      joins the part lying on the masked surface back to the model.
+      Face target 0 matches the density around the mask; otherwise the
+      target sets the DynaMesh resolution for you (no need to touch
+      Resolution). The rings next to the mask border are laid back
+      onto the original surface; the middle keeps the DynaMesh shape.
+      Needs a SubTool without subdivision levels.
 
   Back to Original
       Switches back to the model from before the run (for the most
@@ -112,6 +136,15 @@ When the face target is more than 3x away from the recommendation
 for the mask, a note at the top says the transition may look uneven.
 Click Recommend Faces or set the slider to 0.
 
+Local ZRemesh and Local DynaMesh follow the same rule: when they
+cannot produce a valid result the model stays unchanged and the top
+bar says why. A quick way to choose:
+  - ZRemesher's edge flow, or edge flow steered by guide curves:
+    Local ZRemesh.
+  - Faces of even size all over, as DynaMesh makes them:
+    Local DynaMesh.
+  - Fast and reliable above all: honeycomb.
+
 
 5. Recommended workflow with Sculptris Pro
 ----------------------------------------------------------------
@@ -155,6 +188,15 @@ Preferences > Hotkeys > Store so it is kept after a restart.
     brush), a few crossings may remain after the retopo. A new
     layout cannot change the shape; fix the shape first.
   - The regular layout softens hard creases inside the mask a little.
+  - Local ZRemesh also calls ZRemesher; save before using it.
+  - Local DynaMesh only changes the layout of the masked area. Unlike
+    a full DynaMesh it does not merge separate parts or close holes
+    outside the mask; faces inside the mask that pass through each
+    other become one surface, as DynaMesh makes it. When both sides
+    of a very thin part (a finger, a hair tip) are masked, the back of
+    the slab may come out on the other side; mask one side at a time.
+  - Local DynaMesh runs the worker twice and takes a little longer
+    than the other buttons.
   - "Recommend Faces" and both "Retopo Mask" buttons show any parts
     of the model you had hidden, and turn the mask into a hard-edged
     mask (soft falloff is lost). This does not affect the retopo.
@@ -194,5 +236,10 @@ damaged. Common causes and fixes:
     a regular grid and ZRemesher's result does not join the border.
     Draw the mask edge onto the regular grid around it, adjust the
     face target, or use the honeycomb layout.
+  - "Local DynaMesh could not join the mask border": make the mask
+    larger (at least a dozen or so faces across), or set the face
+    target back to 0 or near the recommendation, then try again.
+  - "DynaMesh is unavailable": the SubTool has subdivision levels;
+    delete them first.
   - Repeated failures: send the report file (the file in C:\LQR
     ending in _report.txt) to the plug-in author.

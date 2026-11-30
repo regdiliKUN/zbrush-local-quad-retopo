@@ -1,7 +1,8 @@
 // LocalQuadRetopo for ZBrush 2022 and 2025 (the installer sets IConfig to the target version)
+// 1.5.0: Local ZRemesh and Local DynaMesh buttons.
 // 1.4.4: the regular layout continues a regular surrounding grid first and never
 // falls back to honeycomb on its own.
-// Version 1.4.4. Both layouts check the mask first; a mask covering the whole SubTool is refused. Two run buttons (regular / honeycomb) instead of a switch. ZRemesher runs only for the regular layout and never on a self-crossing patch. Two layouts: regular (ZRemesher block + transition band) or honeycomb. Recommend button restores the mask; target 0 = automatic. Stage trace in C:/LQR/lqr_stage.txt; target slider 0-5000 in steps of 10, default 500.
+// Version 1.5.0. Both layouts check the mask first; a mask covering the whole SubTool is refused. Two run buttons (regular / honeycomb) instead of a switch. ZRemesher runs only for the regular layout and never on a self-crossing patch. Two layouts: regular (ZRemesher block + transition band) or honeycomb. Recommend button restores the mask; target 0 = automatic. Stage trace in C:/LQR/lqr_stage.txt; target slider 0-5000 in steps of 10, default 500.
 // English edition. All UI strings are plain ASCII.
 
 [IConfig, 2025]
@@ -97,6 +98,28 @@
 [VarDef, LQRCN132, ""]
 [VarDef, LQRCN133, ""]
 [VarDef, LQRCN134, ""]
+[VarDef, LQRCN140, ""]
+[VarDef, LQRCN141, ""]
+[VarDef, LQRCN142, ""]
+[VarDef, LQRCN143, ""]
+[VarDef, LQRCN144, ""]
+[VarDef, LQRCN145, ""]
+[VarDef, LQRCN146, ""]
+[VarDef, LQRCN147, ""]
+[VarDef, LQRCN148, ""]
+[VarDef, LQRCN149, ""]
+[VarDef, LQRCN150, ""]
+[VarDef, LQRCN151, ""]
+[VarDef, LQRZR, 0]
+[VarDef, LQRHEAD, ""]
+[VarDef, LQRSLAB, ""]
+[VarDef, LQRDYRES, 0]
+[VarDef, LQRDYQT, 0]
+[VarDef, LQRDYQ, 0]
+[VarDef, LQRSQ, 1]
+[VarDef, LQRDYSER, 0]
+[VarDef, LQRDM, "Tool:Geometry:DynaMesh:DynaMesh"]
+[VarDef, LQRDMRES, "Tool:Geometry:DynaMesh:Resolution"]
 
 // --- runtime construction (executed at plugin load, verified on 2025.0.1) ---
 [VarSet, LQRCN2, "Select an editable polygon mesh first."]
@@ -130,6 +153,18 @@
 [VarSet, LQRCN132, "Done. Face target "]
 [VarSet, LQRCN133, " is far from the recommended "]
 [VarSet, LQRCN134, " for this mask; the transition may look uneven. Click Recommend Faces or set the slider to 0."]
+[VarSet, LQRCN140, "ZPlugin:Local Quad Retopo:Local ZRemesh"]
+[VarSet, LQRCN141, "Runs ZRemesher on the masked area only; the rest stays as it is. Uses your ZRemesher settings (adaptive size, keep groups, guide curves). If its result does not join the border, a transition ring is added."]
+[VarSet, LQRCN142, "ZPlugin:Local Quad Retopo:Local DynaMesh"]
+[VarSet, LQRCN143, "DynaMeshes the masked area only into even quads; the rest stays as it is and the border is welded point for point. Face target 0 matches the density around the mask. Needs a SubTool without subdivision levels."]
+[VarSet, LQRCN144, "DynaMesh is unavailable. Delete the subdivision levels first (Geometry > Del Lower / Del Higher)."]
+[VarSet, LQRCN145, "The DynaMesh button was not found. Stopped."]
+[VarSet, LQRCN146, "Local DynaMesh could not join the mask border; nothing was changed. Draw the mask a little larger or adjust the face target, then try again."]
+[VarSet, LQRCN147, "Done: ZRemesher's own result was used."]
+[VarSet, LQRCN148, "Done: ZRemesher's regular block was kept and a transition ring joins it to the border."]
+[VarSet, LQRCN149, "Local ZRemesh could not join the mask border; nothing was changed. Adjust the mask or face target, or use Local DynaMesh."]
+[VarSet, LQRCN150, "The masked area passes through itself a lot and ZRemesher may crash ZBrush on it. Stopped. Use Local DynaMesh or the honeycomb layout."]
+[VarSet, LQRCN151, "Done: the masked area was DynaMeshed and welded to the border."]
 
 // -----------------------------------------------------------------------------
 // Installed worker and geometry exports use the same short directory.
@@ -528,7 +563,17 @@
     [VarSet, LQRN, [IGet, #LQRCN25]]
     // A self-crossing mask keeps ZRemesher out; continuing a regular grid
     // does not need ZRemesher, so the regular layout stays.
-    [If, ((LQRRISK = 1) * (LQRCONT = 0)), [VarSet, LQRGRID, 0]]
+    [If, ((LQRRISK = 1) * (LQRCONT = 0) * (LQRZR = 0)), [VarSet, LQRGRID, 0]]
+  ]
+  // Local ZRemesh always runs ZRemesher, so a self-crossing mask stops it:
+  // ZRemesher crashed ZBrush on such a patch.
+  [If, (LQRZR = 1),
+    [VarSet, LQRCONT, 0]
+    [If, (LQRRISK = 1),
+      [If, (LQRAUTO = 1), [ISet, #LQRCN25, 0]]
+      [VarSet, LQRMSG, [StrMerge, #LQRCN150, ""]]
+      [RoutineCall, LQRFail]
+    ]
   ]
   [VarSet, LQRMODE, 2]
   [VarSet, LQRTARGET, 0.699]
@@ -544,6 +589,7 @@
   [If, (LQRGRID = 1),
     [If, (LQRMODE = 2), [VarSet, LQRJOBT, 0.09]]
     [VarSet, LQRJOBMODE, 1]
+    [If, (LQRZR = 1), [VarSet, LQRJOBMODE, 6]]
   ]
   [RoutineCall, LQREnsurePaths]
 
@@ -645,7 +691,7 @@
 
   // The honeycomb layout is built from the source surface alone, so
   // ZRemesher is not run for it at all.
-  [If, ((LQRGRID = 1) * (LQRCONT = 0)),
+  [If, (((LQRGRID = 1) * (LQRCONT = 0)) + (LQRZR = 1)),
   // ---- (I) Configure ZRemesher. FreezeBorder is MANDATORY: it preserves the
   //         border vertices and welds the quad patch back. ------------------
   [If, [IExists, "Tool:Geometry:FreezeBorder"],
@@ -659,6 +705,7 @@
       [RoutineCall, LQRFail]
     ]
   ]
+  [If, (LQRZR = 0),
   [If, [IExists, "Tool:Geometry:FreezeGroups"], [ISet, "Tool:Geometry:FreezeGroups", 0]]
   [If, [IExists, "Tool:Geometry:KeepGroups"],
     [ISet, "Tool:Geometry:KeepGroups", 0]
@@ -673,6 +720,7 @@
     [If, [IExists, "Tool:Geometry:ZRemesher:AdaptiveSize"],
       [ISet, "Tool:Geometry:ZRemesher:AdaptiveSize", 10]
     ]
+  ]
   ]
   [If, [IExists, "Tool:Geometry:Target Polygons Count"],
     [ISet, "Tool:Geometry:Target Polygons Count", LQRTARGET]
@@ -724,14 +772,279 @@
       ]
     ]
   ]
+  // Local ZRemesh: say which result was kept, or why nothing was changed.
+  [If, (LQRZR = 1),
+    [If, (LQRVSTAT = 1),
+      [If, ([StrFind, "LQR_STATUS:PASS B", #LQRLINE] = 0), [NoteBar, #LQRCN148, 0], [NoteBar, #LQRCN147, 0]]
+    ]
+    [If, ((LQRVSTAT = 2) * ([StrFind, "LQR_STATUS:FAIL ZR", #LQRLINE] = 0)), [NoteBar, #LQRCN149, 0]]
+  ]
   [VarSet, LQRSTAGE, 14] [RoutineCall, LQRMark]
 ]
+
+// -----------------------------------------------------------------------------
+// Local DynaMesh. DynaMesh remeshes a whole SubTool and needs a closed volume,
+// so the worker cuts the masked area with a margin out of the source and
+// closes it into a slab (mode 4). The working duplicate takes the slab and is
+// DynaMeshed; the worker keeps the part of that result on the masked surface
+// and joins it to the mask border (mode 5). The result is imported and
+// checked like every other layout.
+// -----------------------------------------------------------------------------
+// Import the slab into the working duplicate and DynaMesh it at LQRDYRES.
+// LQRDYQ receives the face count of the result, 0 when it did not run.
+[RoutineDef, LQRDynaSlab,
+  [VarSet, LQRDYQ, 0]
+  [If, (([ToolGetActiveIndex] = LQRTOOL) * ([SubToolGetCount] = (LQRSUBCOUNT + 1)) * [FileExists, #LQRSLAB]),
+    [SubToolSelect, LQRWORK]
+    [VarSet, LQRTMP, [SubToolGetStatus, LQRWORK]]
+    [If, ((LQRTMP & 1) = 0), [SubToolSetStatus, LQRWORK, (LQRTMP + 1)]]
+    // A duplicate of a DynaMesh SubTool is in DynaMesh mode: switch it off,
+    // so that the press below remeshes instead of switching it off.
+    [IUnPress, #LQRDM]
+    [If, [IExists, "Tool:Import:Tri2Quad"], [ISet, "Tool:Import:Tri2Quad", 0]]
+    [FileNameSetNext, #LQRSLAB]
+    [IPress, "Tool:Import"]
+    [IUpdate, 2, 1]
+    [If, (([ToolGetActiveIndex] = LQRTOOL) * ([SubToolGetCount] = (LQRSUBCOUNT + 1)) * ([SubToolGetActiveIndex] = LQRWORK)),
+      [IPress, "Tool:Visibility:ShowPt"]
+      [IPress, "Tool:Masking:Clear"]
+      [IUnPress, #LQRDM]
+      [If, ([IsEnabled, #LQRDM] * ([IGet, #LQRDM] = 0)),
+        [If, [IExists, "Tool:Geometry:DynaMesh:Project"], [ISet, "Tool:Geometry:DynaMesh:Project", 0]]
+        [If, [IExists, "Tool:Geometry:DynaMesh:Groups"], [ISet, "Tool:Geometry:DynaMesh:Groups", 0]]
+        [If, [IExists, "Tool:Geometry:DynaMesh:Polish"], [ISet, "Tool:Geometry:DynaMesh:Polish", 0]]
+        [If, [IExists, "Tool:Geometry:DynaMesh:Blur"], [ISet, "Tool:Geometry:DynaMesh:Blur", 0]]
+        [If, [IExists, #LQRDMRES], [ISet, #LQRDMRES, LQRDYRES]]
+        [IPress, #LQRDM]
+        [IUpdate, 2, 1]
+        [VarSet, LQRDYQ, 0]
+        [VarSet, LQRTMP, [Mesh3DGet, 1, , , LQRDYQ]]
+        [If, ((LQRTMP != 0) + ([IGet, #LQRDM] = 0)), [VarSet, LQRDYQ, 0]]
+      ]
+    ]
+  ]
+]
+
+[RoutineDef, LQRDyna,
+  [IShowActions, 0]
+  [NoteBar, ""]
+  [VarSet, LQRREADY, 0]
+  [VarSet, LQRVSTAT, 0]
+  [VarSet, LQRPHASE, 1]
+  [VarSet, LQRZR, 0]
+  [VarSet, LQRN, [IGet, "Transform:Edit"]]
+  [If, (LQRN = 1),
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN22, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [If, [IExists, #LQRDM],
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN145, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [If, [IsEnabled, #LQRDM],
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN144, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRAREAFULL, [GetPolyMesh3DArea]]
+  [If, (LQRAREAFULL <= 0),
+    [VarSet, LQRMSG, [StrMerge, #LQRCN24, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRUSERT, [IGet, #LQRCN25]]
+  // The Recommend check stops on a missing or whole-SubTool mask and leaves
+  // a solid mask on exactly the region it measured.
+  [VarSet, LQRQUIET, 1]
+  [RoutineCall, LQRRecommend]
+  [IShowActions, 0]
+  [NoteBar, ""]
+  [VarSet, LQRREADY, 0]
+  [VarSet, LQRVSTAT, 0]
+  [VarSet, LQRPHASE, 1]
+  // Job target: 0.09 is automatic, otherwise thousands of faces.
+  [VarSet, LQRJOBT, 0.09]
+  [If, (LQRUSERT > 0.5),
+    [VarSet, LQRN, LQRUSERT]
+    [If, (LQRN < 100), [VarSet, LQRN, 100]]
+    [VarSet, LQRJOBT, (LQRN / 1000)]
+  ]
+  [RoutineCall, LQREnsurePaths]
+  [RoutineCall, LQRSelfCheck]
+  [VarSet, LQRBASEIDX, [SubToolGetActiveIndex]]
+  [VarSet, LQRTOOL, [ToolGetActiveIndex]]
+  [If, ([SubToolGetCount] > 256),
+    [VarSet, LQRMSG, "Too many SubTools for the visibility snapshot."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRPIPE, [StrMerge, #LQRDIR, "lqr_run_pipeline.py"]]
+  [If, ([FileExists, #LQRPIPE] * [FileExists, #LQRLAUNCHER]), ,
+    [VarSet, LQRMSG, "LocalQuadRetopo background files are missing. Re-run INSTALL.bat."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRSTAGE, 31] [RoutineCall, LQRMark]
+  [RoutineCall, LQRSnap]
+  // The prepare job (mode 4) and its follow-up (mode 5) share the head of
+  // their names; the follow-up takes the next serial number.
+  [VarSet, LQRHEAD, [StrMerge, "lqr", [ZBrushInfo, 7], "_", [ZBrushInfo, 2], "_"]]
+  [VarInc, LQRSERIAL]
+  [VarSet, LQRDYSER, (LQRSERIAL + 1)]
+  [VarSet, LQRPREFIX, [StrMerge, #LQRHEAD, LQRSERIAL, "_", LQRRATIO, "_4_", LQRJOBT, "_"]]
+  [VarSet, LQRBEFORE, [StrMerge, #LQRDIR, #LQRPREFIX, "before.obj"]]
+  [VarSet, LQRAFTER, [StrMerge, #LQRDIR, #LQRPREFIX, "after.obj"]]
+  [VarSet, LQRREPORT, [StrMerge, #LQRDIR, #LQRPREFIX, "report.txt"]]
+  [VarSet, LQRSLAB, [StrMerge, #LQRDIR, #LQRPREFIX, "slab.obj"]]
+  [If, [FileExists, #LQRSLAB], [FileDelete, #LQRSLAB]]
+
+  // Export the original for the worker.
+  [VarSet, LQRKEEP, LQRBASEIDX]
+  [RoutineCall, LQRHideOthers]
+  [If, [FileExists, #LQRBEFORE], [FileDelete, #LQRBEFORE]]
+  [If, [IExists, "Tool:Export:QUD"], [ISet, "Tool:Export:QUD", 1]]
+  [If, [IExists, "Tool:Export:TRI"], [ISet, "Tool:Export:TRI", 0]]
+  [If, [IExists, "Tool:Export:MRG"], [ISet, "Tool:Export:MRG", 0]]
+  [If, [IExists, "Tool:Export:GRP"], [ISet, "Tool:Export:GRP", 0]]
+  [FileNameSetNext, #LQRBEFORE]
+  [IPress, "Tool:Export"]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRSTAGE, 32] [RoutineCall, LQRMark]
+
+  // Working duplicate; the original stays for rollback.
+  [IPress, "Tool:SubTool:Duplicate"]
+  [If, ([SubToolGetCount] = (LQRSUBCOUNT + 1)),
+    [VarSet, LQRORIG, LQRBASEIDX]
+    [VarSet, LQRWORK, (LQRBASEIDX + 1)]
+    [SubToolSelect, LQRWORK]
+  ,
+    [VarSet, LQRMSG, "Could not create the working duplicate."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRREADY, 1]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRKEEP, LQRORIG]
+  [RoutineCall, LQREyeOff]
+
+  // Same mask refinement as the other layouts, then mask -> visibility.
+  [Loop, 3, [IPress, "Tool:Masking:GrowMask"]]
+  [Loop, 3, [IPress, "Tool:Masking:ShrinkMask"]]
+  [Loop, 2, [IPress, "Tool:Masking:BlurMask"]]
+  [IPress, "Tool:Visibility:HidePt"]
+  [IPress, "Tool:Masking:Clear"]
+  [IUpdate, 2, 1]
+  [VarSet, LQRAREAVIS, [GetPolyMesh3DArea]]
+  [If, ((LQRAREAVIS <= 0) + (LQRAREAVIS >= (LQRAREAFULL * 0.999))),
+    [IPress, "Tool:Visibility:ShowPt"]
+    [VarSet, LQRMSG, [StrMerge, #LQRCN45, ""]]
+    [RoutineCall, LQRRollback]
+    [RoutineCall, LQRFail]
+  ]
+  // The masked faces go to the prepare job as its after.obj.
+  [VarSet, LQRKEEP, LQRWORK]
+  [RoutineCall, LQRHideOthers]
+  [If, [FileExists, #LQRAFTER], [FileDelete, #LQRAFTER]]
+  [FileNameSetNext, #LQRAFTER]
+  [IPress, "Tool:Export"]
+  [IPress, "Tool:Visibility:ShowPt"]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRKEEP, LQRORIG]
+  [RoutineCall, LQREyeOff]
+  [VarSet, LQRSTAGE, 33] [RoutineCall, LQRMark]
+
+  // ---- Prepare: the worker writes the slab and the DynaMesh settings ------
+  [VarSet, LQRLINE, ""]
+  [RoutineCall, LQRValidate]
+  [VarSet, LQRDYRES, 0]
+  [VarSet, LQRDYQT, 0]
+  [If, ([StrFind, "LQR_STATUS:SLAB", #LQRLINE] = 0),
+    // "LQR_STATUS:SLAB RRRRR QQQQQQQQ": resolution, then the face count the
+    // slab should come back with.
+    [VarSet, LQRI, 16]
+    [Loop, 5,
+      [VarSet, LQRDIGIT, ([StrToAsc, #LQRLINE, LQRI] - 48)]
+      [If, ((LQRDIGIT >= 0) * (LQRDIGIT <= 9)), [VarSet, LQRDYRES, ((LQRDYRES * 10) + LQRDIGIT)]]
+      [VarInc, LQRI]
+    ]
+    [VarSet, LQRI, 22]
+    [Loop, 8,
+      [VarSet, LQRDIGIT, ([StrToAsc, #LQRLINE, LQRI] - 48)]
+      [If, ((LQRDIGIT >= 0) * (LQRDIGIT <= 9)), [VarSet, LQRDYQT, ((LQRDYQT * 10) + LQRDIGIT)]]
+      [VarInc, LQRI]
+    ]
+  ]
+  [If, ((LQRDYRES < 8) + (LQRDYQT < 1)),
+    [RoutineCall, LQRRollback]
+    [IShowActions, -1]
+    [If, (LQRVSTAT = 3), [NoteBar, #LQRCN16, 0], [NoteBar, [StrMerge, #LQRCN15, " ", #LQRREPORT], 0]]
+    [Exit]
+  ]
+  [VarSet, LQRSTAGE, 34] [RoutineCall, LQRMark]
+
+  // ---- DynaMesh the slab; correct the resolution once from the result ----
+  [RoutineCall, LQRDynaSlab]
+  [If, (LQRDYQ > 0),
+    [VarSet, LQRTMP, (LQRDYQT / LQRDYQ)]
+    [If, ((LQRTMP < 0.7) + (LQRTMP > 1.4)),
+      // Face count grows with the square of the resolution.
+      [VarSet, LQRSQ, 1]
+      [Loop, 12, [VarSet, LQRSQ, ((LQRSQ + (LQRTMP / LQRSQ)) / 2)]]
+      [VarSet, LQRDYRES, (LQRDYRES * LQRSQ)]
+      [If, (LQRDYRES < 16), [VarSet, LQRDYRES, 16]]
+      [If, (LQRDYRES > 4096), [VarSet, LQRDYRES, 4096]]
+      [VarSet, LQRSTAGE, 35] [RoutineCall, LQRMark]
+      [RoutineCall, LQRDynaSlab]
+    ]
+  ]
+  [If, (LQRDYQ <= 0),
+    [RoutineCall, LQRRollback]
+    [IShowActions, -1]
+    [NoteBar, #LQRCN146, 0]
+    [Exit]
+  ]
+  [VarSet, LQRSTAGE, 36] [RoutineCall, LQRMark]
+
+  // ---- Follow-up job: its after.obj is the DynaMesh of the slab ----------
+  [VarSet, LQRPREFIX, [StrMerge, #LQRHEAD, LQRDYSER, "_", LQRRATIO, "_5_", LQRJOBT, "_"]]
+  [VarSet, LQRSERIAL, LQRDYSER]
+  [VarSet, LQRBEFORE, [StrMerge, #LQRDIR, #LQRPREFIX, "before.obj"]]
+  [VarSet, LQRAFTER, [StrMerge, #LQRDIR, #LQRPREFIX, "after.obj"]]
+  [VarSet, LQRREPORT, [StrMerge, #LQRDIR, #LQRPREFIX, "report.txt"]]
+  [VarSet, LQRSELECTION, [StrMerge, #LQRDIR, #LQRPREFIX, "selection.obj"]]
+  [VarSet, LQRRECOVERED, [StrMerge, #LQRDIR, #LQRPREFIX, "recovered.obj"]]
+  [VarSet, LQRROUNDTRIP, [StrMerge, #LQRDIR, #LQRPREFIX, "roundtrip.obj"]]
+  [If, [FileExists, #LQRRECOVERED], [FileDelete, #LQRRECOVERED]]
+  [If, [FileExists, #LQRROUNDTRIP], [FileDelete, #LQRROUNDTRIP]]
+  [SubToolSelect, LQRWORK]
+  [VarSet, LQRKEEP, LQRWORK]
+  [RoutineCall, LQRHideOthers]
+  [If, [FileExists, #LQRAFTER], [FileDelete, #LQRAFTER]]
+  [FileNameSetNext, #LQRAFTER]
+  [IPress, "Tool:Export"]
+  // Leave DynaMesh mode, so the recovered mesh is never remeshed again.
+  [IUnPress, #LQRDM]
+  [RoutineCall, LQRShowOriginal]
+  [VarSet, LQRSTAGE, 37] [RoutineCall, LQRMark]
+
+  [VarSet, LQRPHASE, 1]
+  [RoutineCall, LQRValidate]
+  [If, (LQRVSTAT = 4), [RoutineCall, LQRApplyRecovery]]
+  [If, (LQRVSTAT = 1), [RoutineCall, LQRShowResult], [RoutineCall, LQRRollback]]
+  [VarSet, LQRSTAGE, 38] [RoutineCall, LQRMark]
+  [IShowActions, -1]
+  [RoutineCall, LQRShowStatus]
+  [If, (LQRVSTAT = 1), [NoteBar, #LQRCN151, 0]]
+  [If, ((LQRVSTAT = 2) * ([StrFind, "LQR_STATUS:FAIL DY", #LQRLINE] = 0)), [NoteBar, #LQRCN146, 0]]
+  [VarSet, LQRSTAGE, 39] [RoutineCall, LQRMark]
+]
+
 
 // -----------------------------------------------------------------------------
 // Compact panel. The mask is drawn with ZBrush's native masking controls.
 [ISubPalette, #LQRCN71]
 [ISlider, #LQRCN25, 0, 10, 0, 5000, #LQRCN88, , , 0]
 [IButton, #LQRCN110, #LQRCN111, [RoutineCall, LQRRecommend], 0, 1]
-[IButton, #LQRCN100, #LQRCN101, [VarSet, LQRWANT, 1] [RoutineCall, LQRRun], 0, 1]
-[IButton, #LQRCN120, #LQRCN121, [VarSet, LQRWANT, 0] [RoutineCall, LQRRun], 0, 1]
+[IButton, #LQRCN100, #LQRCN101, [VarSet, LQRWANT, 1] [VarSet, LQRZR, 0] [RoutineCall, LQRRun], 0, 1]
+[IButton, #LQRCN120, #LQRCN121, [VarSet, LQRWANT, 0] [VarSet, LQRZR, 0] [RoutineCall, LQRRun], 0, 1]
+[IButton, #LQRCN140, #LQRCN141, [VarSet, LQRWANT, 1] [VarSet, LQRZR, 1] [RoutineCall, LQRRun], 0, 1]
+[IButton, #LQRCN142, #LQRCN143, [RoutineCall, LQRDyna], 0, 1]
 [IButton, #LQRCN104, #LQRCN105, [RoutineCall, LQRRollback], 0, 1]
