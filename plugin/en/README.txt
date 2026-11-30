@@ -11,7 +11,9 @@ same folder.
 ----------------------------------------------------------------
 
   - Windows 10 or Windows 11 (64-bit)
-  - ZBrush 2022 (2022.0.5 or later) or ZBrush 2025
+  - ZBrush 2022 (2022.0.5 or later), ZBrush 2025 or ZBrush 2026.1+
+    (2026.1 dropped ZStartup from the install folder; the plug-in goes into
+     ZData\ZPlugs64 and the installer picks the right folder automatically)
   - An internet connection for the first installation
 
 The calculations run in Python. The installer checks whether this

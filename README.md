@@ -1,8 +1,8 @@
 # LocalQuadRetopo · 局部四边重拓扑
 
-ZBrush 2022 / 2025 plug-in that rebuilds **only the masked area** of a mesh as quads. Everything outside the mask stays untouched, and the new patch meets the old mesh point for point along the mask border: no gaps, no overlaps.
+ZBrush 2022 / 2025 / 2026 plug-in that rebuilds **only the masked area** of a mesh as quads. Everything outside the mask stays untouched, and the new patch meets the old mesh point for point along the mask border: no gaps, no overlaps.
 
-ZBrush 2022 / 2025 插件：只把**遮罩区域**重新布成四边面，遮罩外的面保持原样，新旧两部分在遮罩边界上逐点对齐，不留缝、不叠面。
+ZBrush 2022 / 2025 / 2026 插件：只把**遮罩区域**重新布成四边面，遮罩外的面保持原样，新旧两部分在遮罩边界上逐点对齐，不留缝、不叠面。
 
 > 觉得好用的话，点个 ⭐ Star 支持一下 · If you find it useful, please give it a ⭐ Star!
 
@@ -20,7 +20,8 @@ Unzip the whole package and double-click `INSTALL.bat`. If no suitable Python is
 ## Requirements · 运行环境
 
 - Windows 10 / 11, 64-bit
-- ZBrush 2022 (2022.0.5+) or ZBrush 2025
+- ZBrush 2022 (2022.0.5+), ZBrush 2025, or ZBrush 2026.1+
+- 2026.1 起安装目录不再有 `ZStartup`，插件装到 `ZData\ZPlugs64`（安装器会自动判断）
 - Internet connection for the first install · 第一次安装需要联网
 
 ## Features · 功能
@@ -60,4 +61,4 @@ plugin/en/   English edition
 download/    ready-to-install zip packages
 ```
 
-`LocalQuadRetopo.txt` is the ZScript panel; `LocalQuadRetopo_2022.zsc` / `_2025.zsc` are the panels compiled by each ZBrush version. The `.py` files are the retopology backend (NumPy + SciPy).
+`LocalQuadRetopo.txt` is the ZScript panel; `LocalQuadRetopo_2022.zsc` / `_2025.zsc` / `_2026.zsc` are the panels compiled by each ZBrush version. A `.zsc` compiled by one version is not accepted by another (the 2025 build crashes 2026 on load), so each version ships its own. The `.py` files are the retopology backend (NumPy + SciPy).

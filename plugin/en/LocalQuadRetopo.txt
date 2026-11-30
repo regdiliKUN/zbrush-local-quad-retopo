@@ -1,4 +1,4 @@
-// LocalQuadRetopo for ZBrush 2022 and 2025 (the installer sets IConfig to the target version)
+// LocalQuadRetopo for ZBrush 2022 / 2025 / 2026 (the installer sets IConfig to the target version)
 // 1.4.4: the regular layout continues a regular surrounding grid first and never
 // falls back to honeycomb on its own.
 // Version 1.4.4. Both layouts check the mask first; a mask covering the whole SubTool is refused. Two run buttons (regular / honeycomb) instead of a switch. ZRemesher runs only for the regular layout and never on a self-crossing patch. Two layouts: regular (ZRemesher block + transition band) or honeycomb. Recommend button restores the mask; target 0 = automatic. Stage trace in C:/LQR/lqr_stage.txt; target slider 0-5000 in steps of 10, default 500.
