@@ -15,6 +15,14 @@ from scipy.spatial import cKDTree
 from recovery_geometry import directed, edge, polygon_triangles, quad_quality
 
 
+class BorderVertexError(ValueError):
+    """A border vertex could not be given its pair of triangles."""
+
+    def __init__(self, message, vertex):
+        super().__init__(message)
+        self.vertex = vertex
+
+
 def _unit(vector):
     length = np.linalg.norm(vector)
     return vector / length if length > 0 else vector
@@ -486,7 +494,7 @@ def remesh(vertices, faces, target_quads, surface=None, edge_length=None):
             del mesh.p[apex], mesh.n[apex], mesh.size[apex]
             for triangle in old:
                 mesh.add(triangle)
-            raise ValueError("A border vertex could not be prepared for an all-quad patch")
+            raise BorderVertexError("A border vertex could not be prepared for an all-quad patch", v)
         for triangle in fan:
             mesh.add(triangle)
         ready.add(v)

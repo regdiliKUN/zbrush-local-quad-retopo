@@ -402,8 +402,12 @@ def recover(args):
         """Keep ZRemesher's regular block and join it to the mask border."""
         from core_patch import build
         native_vertices, native_faces, _ = read_obj(args.native)
+        dyna = getattr(args, "style", "") == "dyna"
         positions, quads, note = build(vertices, work_faces, seam, unchanged,
-                                       native_vertices, native_faces, original_vertices, faces)
+                                       native_vertices, native_faces, original_vertices, faces,
+                                       snap=dyna)
+        if dyna:
+            note = note.replace("ZRemesher", "DynaMesh")
         notes["regular"] = note
         return [("regular", positions, quads)]
 
@@ -420,6 +424,9 @@ def recover(args):
         # The regular layout never falls back to the honeycomb layout on its
         # own: the user is told why instead and can choose the honeycomb button.
         builders = [continued, regular]
+    elif getattr(args, "style", "") in ("dyna", "zremesh") and getattr(args, "native", None):
+        # Local DynaMesh and local ZRemesh keep the foreign quad block only.
+        builders = [regular]
 
     options = {"intersect": True, "strict_seam": True,
                "inherited_intersections": source_intersections(original_vertices, faces, selected | stray),
@@ -445,7 +452,14 @@ def recover(args):
                       raise ValueError("Recovery changed the selected area's directed boundary")
                   if Counter(map(frozenset, candidate)) == Counter(map(frozenset, patch_source)):
                       raise ValueError("Recovery could not change this patch with its fixed boundary and requested density")
-                  if len(extreme_faces(candidate_vertices, candidate)) > source_extreme:
+                  narrow = extreme_faces(candidate_vertices, candidate)
+                  if len(narrow) > source_extreme:
+                      if method in ("rebuilt", "regular", "grid") and attempt < 3:
+                          # A few slivers in the band: ease them and re-check.
+                          from patch_remesh import ease_faces
+                          candidate_vertices = ease_faces(candidate_vertices, candidate, narrow, fixed,
+                                                          original_vertices, patch_source)
+                          continue
                       raise ValueError("Recovery left extremely narrow faces")
                   patch_groups = inherit_patch_groups(
                       candidate_vertices, patch_source, candidate, [groups[lines[i]] for i in sorted(selected)], seam)

@@ -48,12 +48,21 @@ def publish(path, text):
             pass
 
 
+def publish_bytes(path, data):
+    pending = path.with_name(path.name + ".pending")
+    pending.write_bytes(data)
+    os.replace(pending, path)
+
+
 # Codes after the status word on the first report line, read by the ZScript:
 #   G   the regular layout continued the surrounding grid (PASS)
 #   RG  the regular layout could not be built; nothing was changed (FAIL)
+#   B   local ZRemesh kept ZRemesher's block and added a transition band (PASS)
+#   ZR  local ZRemesh could not be built; nothing was changed (FAIL)
+#   DY  local DynaMesh could not be joined; nothing was changed (FAIL)
 def write_failure(native_report, reason, code=""):
     details = native_report.splitlines()[1:]
-    publish(REPORT, "LQR_STATUS:FAIL" + (" " + code if code else "") + "\nLocalQuadRetopo 1.4.4\n"
+    publish(REPORT, "LQR_STATUS:FAIL" + (" " + code if code else "") + "\nLocalQuadRetopo 1.5.0\n"
             + "[FAIL] " + reason + "\n" + "\n".join(details) + "\n")
 
 
@@ -254,13 +263,17 @@ def run(args):
             os.replace(AFTER, artifact("native.obj"))
             os.replace(ROUNDTRIP, AFTER)
             code = " G" if re.search(r"^Method: grid$", recovered_report, re.M) else ""
-            publish(REPORT, "LQR_STATUS:PASS" + code + "\nLocalQuadRetopo 1.4.4 - recovered and checked after ZBrush re-export\n"
+            if args.mode == 6:
+                code = " B"
+            publish(REPORT, "LQR_STATUS:PASS" + code + "\nLocalQuadRetopo 1.5.0 - recovered and checked after ZBrush re-export\n"
                     + (note + "\n" if note else "")
                     + "\n".join(recovered_report.splitlines()[1:]) + "\n")
         except (OSError, ValueError, ImportError, IndexError) as exc:
             write_failure(native, f"Recovery could not be applied: {exc}")
         return
 
+    if args.mode == 5 and args.phase == 1:
+        return dyna_phase1(args)
     report_path = NATIVE_REPORT if args.phase == 1 else artifact("recheck_report.txt")
     result = validation.main(["--before", str(BEFORE), "--after", str(AFTER),
                               "--strict-seam", "--report", str(report_path),
@@ -312,6 +325,15 @@ def run(args):
     if result == 0 or args.phase == 0:
         publish(REPORT, native or "LQR_STATUS:FAIL\nValidation did not produce a report.\n")
         return
+    recover_and_publish(args, native, preserved, bv, bf, source_active, seam_summary)
+
+
+# Recovery style of each mode that joins a foreign quad block to the border.
+BLOCK_STYLES = {1: "grid", 5: "dyna", 6: "zremesh"}
+FAIL_CODES = {1: "RG", 5: "DY", 6: "ZR"}
+
+
+def recover_and_publish(args, native, preserved, bv, bf, source_active, seam_summary):
     try:
         from lqr_recover import recover
         from recovery_geometry import extreme_faces
@@ -320,13 +342,18 @@ def run(args):
         # Mode 1: regular layout (ZRemesher's block plus a transition band);
         #         a target below 0.0995 means automatic.
         # Mode 2: honeycomb layout, target from the surrounding density.
-        regular = args.mode == 1
+        # Mode 5: local DynaMesh (AFTER is ZBrush's DynaMesh of the slab).
+        # Mode 6: local ZRemesh (ZRemesher's block, never the grid).
+        regular = args.mode in BLOCK_STYLES
         automatic = args.mode == 2 or (regular and args.target_k < 0.0995)
         target = None if automatic else max(1, round(1000 * args.target_k))
+        if args.mode == 5 and preserved is None:
+            raise ValueError("Local DynaMesh needs the exact mask selection")
         config = SimpleNamespace(before=BEFORE, selection=SELECTION if preserved is not None else None,
                                  scope_from=None if preserved is not None else AFTER, target_faces=target,
                                  max_changed_ratio=args.ratio, native=AFTER,
-                                 style="grid" if regular and preserved is not None else "honeycomb")
+                                 style=BLOCK_STYLES[args.mode] if regular and preserved is not None
+                                 else "honeycomb")
         obj, detail = recover(config)
         publish(RECOVERED, obj)
         cv, cf, _ = validation.parse_obj(RECOVERED)
@@ -342,14 +369,37 @@ def run(args):
         if output_extreme > source_extreme:
             raise ValueError("Recovery increased the number of extremely narrow faces")
         publish(artifact("recovered_report.txt"), detail)
-        publish(REPORT, "LQR_STATUS:IMPORT\nLocalQuadRetopo 1.4.4\n"
+        publish(REPORT, "LQR_STATUS:IMPORT\nLocalQuadRetopo 1.5.0\n"
                 "Recovered patch passed offline validation. Pending ZBrush import check.\n")
     except ImportError:
         write_failure(native, "Recovery requires NumPy and SciPy in the configured Python interpreter")
     except (ValueError, OSError, IndexError) as exc:
         # The regular layout stops here instead of switching to honeycomb.
         write_failure(native, f"Automatic recovery rejected this candidate: {exc}",
-                      "RG" if args.mode == 1 else "")
+                      FAIL_CODES.get(args.mode, ""))
+
+
+def dyna_phase1(args):
+    """Mode 5, phase 1: join the DynaMesh surface of the slab to the mask border."""
+    native = "LQR_STATUS:FAIL\nLocal DynaMesh\n"
+    preserved = verified_selection()
+    if preserved is None:
+        write_failure(native, "The mask selection of the DynaMesh job is missing or does not match", "DY")
+        return
+    bv, bf, _ = validation.parse_obj(BEFORE)
+    source_active, _ = remaining_faces(bv, bf, preserved)
+    old_total, old_thin, old_extreme = seam_band(bv, bf, source_active)
+    seam_summary = (f"Source seam band: {old_thin}/{old_total} narrow quads; "
+                    f"{old_extreme} extremely narrow.")
+    av, af, _ = validation.parse_obj(AFTER)
+    if not af or sum(len(f) == 4 for f in af) < 0.9 * len(af):
+        write_failure(native, "ZBrush did not return a DynaMesh quad mesh of the slab", "DY")
+        return
+    native += f"[INFO] DynaMesh of the slab: {len(av)} vertices, {len(af)} faces\n"
+    native += "[INFO] " + seam_summary + "\n"
+    # Phase 2 reads this report when the ZBrush import check fails.
+    publish(NATIVE_REPORT, native)
+    recover_and_publish(args, native, preserved, bv, bf, source_active, seam_summary)
 
 
 # Above this many faces the work is cut down to the masked area and a band
@@ -386,12 +436,16 @@ def main():
     if not re.fullmatch(r"lqr[-+0-9.eE_]*_", args.prefix):
         parser.error("Invalid job filename prefix")
     use_prefix(args.prefix)
-    if not 0 < args.ratio <= 1 or not 0.09 <= args.target_k <= 100.01 or not -0.01 <= args.mode <= 3.01:
+    if not 0 < args.ratio <= 1 or not 0.09 <= args.target_k <= 100.01 or not -0.01 <= args.mode <= 6.01:
         parser.error("Invalid local ratio, density mode or face target")
     args.mode = round(args.mode)
     try:
         if not BEFORE.is_file() or not AFTER.is_file():
             raise ValueError("A current before and after OBJ export is required")
+        if args.mode == 4:
+            import lqr_dyna
+            lqr_dyna.prepare(args, _ThisModule())
+            return
         faces = face_count(BEFORE)
         if faces > MAX_FACES:
             raise ValueError(

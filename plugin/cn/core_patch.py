@@ -6,14 +6,14 @@ the faces left between the two overlap. This module keeps the block, discards
 what lies between, and rebuilds only that narrow gap as a transition band whose
 two sides meet the mask border and the block vertex for vertex.
 """
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 
 import numpy as np
 from scipy.spatial import cKDTree
 
 import lqr_validate as validation
-from patch_remesh import Surface, TriMesh, _split, _unit, _vertex_normal, remesh
-from recovery_geometry import directed, edge, polygon_triangles, quad_quality
+from patch_remesh import BorderVertexError, Surface, TriMesh, _split, _unit, _vertex_normal, remesh
+from recovery_geometry import directed, edge, parity_quads, polygon_triangles, quad_quality
 
 
 def _face_key(vertices, face):
@@ -108,6 +108,18 @@ def _simple_block(faces, least):
     return faces
 
 
+# Notches of the block's outline that may be cut back, one build each.
+TRIM_TRIES = 16
+
+
+class _Trim(Exception):
+    """The transition band cannot meet the block at this outline vertex."""
+
+    def __init__(self, vertex):
+        super().__init__("notch in the block outline")
+        self.vertex = vertex
+
+
 class _NoGap(Exception):
     """An island of the block has no gap of its own to be joined through."""
 
@@ -192,21 +204,104 @@ def _turn_upright(strips, place, surface):
     return strips
 
 
+# Rings of the block, counted from its outline, that are moved fully onto the
+# source surface, and the ring where the move has faded out.
+SNAP_FULL, SNAP_END = 3, 7
+
+
+def _snap_rim(native, block, outline, inside):
+    """Move the block's outer rings onto the source surface, fading inwards."""
+    neighbours = defaultdict(set)
+    for f in block:
+        for a, b in directed(f):
+            neighbours[a].add(b)
+            neighbours[b].add(a)
+    depth = {v: 0 for loop in outline for v in loop}
+    front = list(depth)
+    for ring in range(1, SNAP_END):
+        front = [n for v in front for n in neighbours[v] if n not in depth]
+        for n in front:
+            depth.setdefault(n, ring)
+        front = list(dict.fromkeys(front))
+    ids = sorted(depth)
+    points = native[ids]
+    target, _ = inside.project(points)
+    weight = np.array([1.0 if depth[v] <= SNAP_FULL else
+                       (SNAP_END - depth[v]) / float(SNAP_END - SNAP_FULL) for v in ids])
+    native[ids] = points + weight[:, None] * (target - points)
+
+
 def build(vertices, work_faces, seam, outside_faces, native_vertices, native_faces,
-          before_vertices, before_faces):
-    """Return (vertices, quads, note) for the selected area, or raise ValueError."""
-    dropped = set()
-    for _ in range(6):
+          before_vertices, before_faces, snap=False):
+    """Return (vertices, quads, note) for the selected area, or raise ValueError.
+
+    `snap` pulls the block's outer rings onto the source surface. ZRemesher's
+    block already lies on it; a DynaMesh block floats up to half a voxel
+    above or below it, which would tilt the transition band.
+    """
+    dropped, trimmed = set(), set()
+    for _ in range(6 + TRIM_TRIES):
         try:
             return _build(vertices, work_faces, seam, outside_faces, native_vertices, native_faces,
-                          before_vertices, before_faces, dropped)
+                          before_vertices, before_faces, dropped, snap, trimmed)
         except _NoGap as missing:
             dropped.update(missing.loop)
+        except _Trim as notch:
+            if notch.vertex in trimmed or len(trimmed) >= TRIM_TRIES:
+                raise ValueError("A corner of the block could not be joined to the transition band")
+            trimmed.add(notch.vertex)
     raise ValueError("ZRemesher's block could not be joined to the mask border")
 
 
+def _fill_triangle_holes(vertices, block, holes, odd_rim=()):
+    """Quadrangulate a strip between two holes, or between a hole and an odd rim."""
+    owners = defaultdict(list)
+    for i, face in enumerate(block):
+        for a, b in directed(face):
+            owners[edge(a, b)].append(i)
+
+    def rim_faces(loop):
+        return {i for a, b in directed(loop) for i in owners[edge(a, b)]}
+
+    first = holes[0]
+    start = rim_faces(first)
+    goals = {i: loop for loop in holes[1:] for i in sorted(rim_faces(loop))}
+    rim_edges = {i: (a, b) for a, b in directed(odd_rim) for i in owners[edge(a, b)]}
+    queue = deque(sorted(start))
+    parent = dict.fromkeys(start)
+    while queue:
+        i = queue.popleft()
+        if i in goals or i in rim_edges:
+            end = i
+            strip_ids = {i}
+            while parent[i] is not None:
+                i = parent[i]
+                strip_ids.add(i)
+            route = sorted(strip_ids)
+            strip = [block[j] for j in route]
+            strip.append(tuple(reversed(first)))
+            if end in goals:
+                strip.append(tuple(reversed(goals[end])))
+            else:
+                # One extra rim vertex makes the trailing face odd and the rim even.
+                # This rim is internal to the mask and will be welded to the transition band.
+                a, b = rim_edges[end]
+                face = block[end]
+                corner = face.index(a) + 1
+                strip[route.index(end)] = face[:corner] + (len(vertices),) + face[corner:]
+                vertices = list(vertices) + [tuple((np.array(vertices[a]) + vertices[b]) / 2.0)]
+            positions, quads = parity_quads(vertices, strip)
+            return positions, [face for j, face in enumerate(block) if j not in strip_ids] + quads
+        for a, b in directed(block[i]):
+            for j in owners[edge(a, b)]:
+                if j not in parent:
+                    parent[j] = i
+                    queue.append(j)
+    raise ValueError("No connected quad strip to repair a DynaMesh triangle hole")
+
+
 def _build(vertices, work_faces, seam, outside_faces, native_vertices, native_faces,
-           before_vertices, before_faces, dropped):
+           before_vertices, before_faces, dropped, snap=False, trimmed=()):
     known = Counter(_face_key(before_vertices, f) for f in before_faces)
     old_points = set(before_vertices)
     block = [f for f in native_faces
@@ -252,7 +347,8 @@ def _build(vertices, work_faces, seam, outside_faces, native_vertices, native_fa
     hits, _, _ = validation.find_intersecting_faces(native_vertices, block,
                                                     validation.bbox_scale(native_vertices) * 1e-6)
     crossing = {i for pair in hits for i in pair}
-    block = _simple_block([f for i, f in enumerate(block) if i not in crossing], 12)
+    block = _simple_block([f for i, f in enumerate(block) if i not in crossing
+                           and not any(v in trimmed for v in f)], 12)
     if dropped:
         # Leave out whole islands that an earlier attempt could not join.
         owners = defaultdict(list)
@@ -283,8 +379,22 @@ def _build(vertices, work_faces, seam, outside_faces, native_vertices, native_fa
     if single and len(outline) > len(single):
         block += [tuple(reversed(loop)) for loop in single]
         outline = _loops(_open_edges(block))
+    if snap:
+        holes = [loop for loop in outline if len(loop) == 3]
+        for _ in range(len(holes) // 2):
+            native_vertices, block = _fill_triangle_holes(native_vertices, block, holes)
+            outline = _loops(_open_edges(block))
+            holes = [loop for loop in outline if len(loop) == 3]
+        odd = [loop for loop in outline if len(loop) % 2]
+        if len(odd) == 2 and len(holes) == 1:
+            odd_rim = next(loop for loop in odd if len(loop) != 3)
+            native_vertices, block = _fill_triangle_holes(native_vertices, block, holes, odd_rim)
+            outline = _loops(_open_edges(block))
+        native = np.array(native_vertices, dtype=float)
     if any(len(loop) % 2 for loop in outline):
         raise ValueError("ZRemesher's block has an outline with an odd number of edges")
+    if snap:
+        _snap_rim(native, block, outline, inside)
     block_triangles = np.array(_triangles(native_vertices, block))
     block_surface = Surface(native, block_triangles, size / 2.0)
     rim_samples = []
@@ -455,7 +565,14 @@ def _build(vertices, work_faces, seam, outside_faces, native_vertices, native_fa
             positions[v] = tuple(p)
     band = list(mesh.f.values()) + strips
     # Triangles of about twice the block's edge length become quads of its size.
-    positions, quads = remesh(positions, band, 0, surface=inside, edge_length=2.2 * size)
+    try:
+        positions, quads = remesh(positions, band, 0, surface=inside, edge_length=2.2 * size)
+    except BorderVertexError as failed:
+        # A deep notch in the block's outline: cut the block back there.
+        owner = {mesh_id: v for v, mesh_id in block_id.items()}
+        if failed.vertex in owner:
+            raise _Trim(owner[failed.vertex])
+        raise
     # The block's inner vertices.
     for f in block:
         for v in f:
@@ -463,5 +580,6 @@ def _build(vertices, work_faces, seam, outside_faces, native_vertices, native_fa
                 block_id[v] = len(positions)
                 positions.append(tuple(native[v]))
     kept = [tuple(block_id[v] for v in f) for f in block]
-    note = f"Regular block kept from ZRemesher: {len(kept)} quads; transition band: {len(quads)} quads."
+    method = "DynaMesh" if snap else "ZRemesher"
+    note = f"Regular block kept from {method}: {len(kept)} quads; transition band: {len(quads)} quads."
     return positions, quads + kept, note

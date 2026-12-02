@@ -269,7 +269,11 @@ def phase1(args, mod, full, local_prefix):
     native_note = ""
     after_bytes = Path(full["after"]).read_bytes()
     before_bytes = Path(full["before"]).read_bytes()
-    if after_bytes == before_bytes:
+    if args.mode == 5:
+        # Local DynaMesh: AFTER is the DynaMesh of the slab and shares no
+        # vertex with the source; it is used as it is.
+        Path(local_prefix + "after.obj").write_bytes(after_bytes)
+    elif after_bytes == before_bytes:
         Path(local_prefix + "after.obj").write_bytes(Path(local_prefix + "before.obj").read_bytes())
     else:
         after = BigObj(full["after"])

@@ -1,5 +1,5 @@
 ﻿================================================================
-  Local Quad Retopo (LocalQuadRetopo) - README       Version 1.4.4
+  Local Quad Retopo (LocalQuadRetopo) - README       Version 1.5.0
 ================================================================
 
 This file covers installing, uninstalling and installation
@@ -65,7 +65,7 @@ mirror servers automatically.
        After one installation this folder is listed automatically.
   4. If needed, the installer downloads Python (see section 2).
   5. When the window ends with the green line
-         Installed: Local Quad Retopo 1.4.4
+         Installed: Local Quad Retopo 1.5.0
      the installation succeeded. Press any key to close it.
      If a yellow note below it says the panel must be loaded once by
      hand: start ZBrush, choose Zscript > Load and pick the

@@ -1,15 +1,15 @@
 # LocalQuadRetopo · 局部四边重拓扑
 
-ZBrush 2022 / 2025 / 2026 plug-in that rebuilds **only the masked area** of a mesh as quads. Everything outside the mask stays untouched, and the new patch meets the old mesh point for point along the mask border: no gaps, no overlaps.
+ZBrush 2022 / 2025 / 2026 plug-in that rebuilds **only the masked area** of a mesh as quads. The new patch welds to the existing mesh along the mask border. The existing surface stays in place. If an all-quad patch needs one more boundary vertex, the plug-in can share a midpoint with one adjacent face.
 
-ZBrush 2022 / 2025 / 2026 插件：只把**遮罩区域**重新布成四边面，遮罩外的面保持原样，新旧两部分在遮罩边界上逐点对齐，不留缝、不叠面。
+ZBrush 2022 / 2025 / 2026 插件：只把**遮罩区域**重新布成四边面，新旧两部分在遮罩边界上焊接。保留区域的表面位置不变。若全四边面拼接需要额外的边界顶点，插件可在共边上加一个中点，并细分遮罩外相邻的一面。
 
 > 觉得好用的话，点个 ⭐ Star 支持一下 · If you find it useful, please give it a ⭐ Star!
 
 ## Download · 下载
 
-- [LocalQuadRetopo_1.4.4_CN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.4.4/LocalQuadRetopo_1.4.4_CN.zip) — 中文版
-- [LocalQuadRetopo_1.4.4_EN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.4.4/LocalQuadRetopo_1.4.4_EN.zip) — English
+- [LocalQuadRetopo_1.5.0_CN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_CN.zip) — 中文版
+- [LocalQuadRetopo_1.5.0_EN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_EN.zip) — English
 
 Click a link to download directly, or see all versions on the [Releases page](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/latest). · 点链接直接下载，历史版本见 [Releases 页面](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/latest)。
 
@@ -32,6 +32,8 @@ Unzip the whole package and double-click `INSTALL.bat`. If no suitable Python is
 | Speed · 速度 | ~5–25 s | ~2–15 s |
 | Uses ZRemesher · 调用 ZRemesher | Only when the surroundings are not a regular grid · 仅在外面不是规则网格时 | No · 否 |
 
+- **Local ZRemesh** · 「局部 ZRemesh」: runs ZRemesher on the masked area only, with your own ZRemesher settings and guide curves; the border stays welded · 只对遮罩区运行 ZRemesher，沿用你的 ZRemesher 设置和引导曲线，边界保持焊接
+- **Local DynaMesh** · 「局部 DynaMesh」: DynaMeshes the masked area only into even quads and welds it to the existing mesh; the resolution follows the face target · 只把遮罩区按 DynaMesh 布成均匀四边面并与遮罩外焊接，分辨率按目标面数自动换算
 - Target face count `0` = automatic, follows the density around the mask · 目标面数为 0 时按遮罩周围密度自动决定
 - **Recommend Faces** button · 「推荐面数」按钮
 - **Back to Original** keeps the source SubTool · 「回到原模型」随时切回
@@ -51,6 +53,7 @@ Works well with Sculptris Pro: sculpt freely, mask the triangulated area, press 
 
 - Models with UVs, materials or explicit normals are refused · 带 UV、材质或显式法线的模型暂不支持
 - Keep each mask moderate in size; very large areas take longer · 一次遮罩不宜过大
+- Local DynaMesh needs a SubTool without subdivision levels, and only changes the layout of the masked area (it does not merge parts or close holes like a full DynaMesh) · 局部 DynaMesh 要求没有细分级别，只改遮罩区布线，不像整体 DynaMesh 那样合并零件或封洞
 - When the surroundings are not a regular grid, the regular layout calls ZRemesher, which can crash ZBrush on a few extreme meshes — save first · 规则布线前建议先保存
 
 ## Repository layout · 目录
