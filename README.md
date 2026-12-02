@@ -8,8 +8,8 @@ ZBrush 2022 / 2025 / 2026 插件：只把**遮罩区域**重新布成四边面�
 
 ## Download · 下载
 
-- [LocalQuadRetopo_1.4.4_CN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.4.4/LocalQuadRetopo_1.4.4_CN.zip) — 中文版
-- [LocalQuadRetopo_1.4.4_EN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.4.4/LocalQuadRetopo_1.4.4_EN.zip) — English
+- [LocalQuadRetopo_1.5.0_CN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_CN.zip) — 中文版
+- [LocalQuadRetopo_1.5.0_EN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_EN.zip) — English
 
 Click a link to download directly, or see all versions on the [Releases page](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/latest). · 点链接直接下载，历史版本见 [Releases 页面](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/latest)。
 
