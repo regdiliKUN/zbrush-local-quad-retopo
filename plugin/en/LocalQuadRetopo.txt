@@ -1,4 +1,4 @@
-// LocalQuadRetopo for ZBrush 2022 and 2025 (the installer sets IConfig to the target version)
+// LocalQuadRetopo for ZBrush 2022 / 2025 / 2026 (the installer sets IConfig to the target version)
 // 1.5.0: Local ZRemesh and Local DynaMesh buttons.
 // 1.4.4: the regular layout continues a regular surrounding grid first and never
 // falls back to honeycomb on its own.

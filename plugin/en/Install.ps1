@@ -9,6 +9,7 @@ $privatePython = Join-Path $workFolder 'python'
 $pluginName = 'LocalQuadRetopo.txt'
 $compiled2022 = 'LocalQuadRetopo_2022.zsc'
 $compiled2025 = 'LocalQuadRetopo_2025.zsc'
+$compiled2026 = 'LocalQuadRetopo_2026.zsc'
 $files = @('lqr_validate.py', 'lqr_run_pipeline.py', 'lqr_recover.py', 'lqr_local.py', 'lqr_mrgb.py', 'grid_continue.py', 'lqr_dyna.py',
            'recovery_geometry.py', 'patch_remesh.py', 'core_patch.py', 'LqrLaunch.exe')
 # Python 3.12.10 is the last 3.12 release with Windows binaries.
@@ -300,7 +301,7 @@ try {
     }
     Say "Installing into: ZBrush $year    $zbrush" 'White'
     if ($year -lt 2022) {
-        Say "This plug-in is tested on ZBrush 2022 and 2025 only; it may not work in ZBrush $year." 'Yellow'
+        Say "This plug-in is tested on ZBrush 2022, 2025 and 2026 only; it may not work in ZBrush $year." 'Yellow'
         $go = [string](Read-Host 'Install anyway? Type Y to continue, anything else to cancel')
         if ($go.Trim() -notmatch '^[Yy]') { throw 'Installation cancelled.' }
     }
@@ -323,7 +324,11 @@ try {
     # ---- Files -------------------------------------------------------------
     Say ''
     Say 'Copying the plug-in files ...' 'White'
-    $pluginFolder = Join-Path $zbrush 'ZStartup\ZPlugs64'
+    # ZBrush 2026.1 dropped ZStartup from the install folder: built-in and
+    # third-party plug-ins now live in ZData\ZPlugs64. Older versions keep
+    # using ZStartup\ZPlugs64.
+    if ($year -ge 2026) { $pluginFolder = Join-Path $zbrush 'ZData\ZPlugs64' }
+    else { $pluginFolder = Join-Path $zbrush 'ZStartup\ZPlugs64' }
     New-Item -Path $pluginFolder -ItemType Directory -Force | Out-Null
     $backupFolder = Join-Path $workFolder ('backup_143_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
     New-Item -Path $backupFolder -ItemType Directory | Out-Null
@@ -363,7 +368,11 @@ try {
     # there is ignored unless a .zsc of the same name already exists. So each
     # version gets a copy compiled by that version, dated after the .txt so
     # ZBrush does not try to recompile it.
-    if ($year -ge 2025) { $compiledSource = $compiled2025 } else { $compiledSource = $compiled2022 }
+    # A .zsc compiled by one version is not accepted by another (2025's build
+    # crashes 2026 on load), so each major version gets its own compiled panel.
+    if ($year -ge 2026) { $compiledSource = $compiled2026 }
+    elseif ($year -ge 2025) { $compiledSource = $compiled2025 }
+    else { $compiledSource = $compiled2022 }
     $compiledDestination = Join-Path $pluginFolder 'LocalQuadRetopo.zsc'
     if (Test-Path -LiteralPath $compiledDestination) {
         Copy-Item -LiteralPath $compiledDestination -Destination $backupFolder

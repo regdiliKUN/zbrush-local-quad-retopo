@@ -9,6 +9,7 @@ $privatePython = Join-Path $workFolder 'python'
 $pluginName = 'LocalQuadRetopo.txt'
 $compiled2022 = 'LocalQuadRetopo_2022.zsc'
 $compiled2025 = 'LocalQuadRetopo_2025.zsc'
+$compiled2026 = 'LocalQuadRetopo_2026.zsc'
 $files = @('lqr_validate.py', 'lqr_run_pipeline.py', 'lqr_recover.py', 'lqr_local.py', 'lqr_mrgb.py', 'grid_continue.py', 'lqr_dyna.py',
            'recovery_geometry.py', 'patch_remesh.py', 'core_patch.py', 'LqrLaunch.exe')
 # Python 3.12.10 is the last 3.12 release with Windows binaries.
@@ -300,7 +301,7 @@ try {
     }
     Say "安装到：ZBrush $year    $zbrush" 'White'
     if ($year -lt 2022) {
-        Say "本插件只在 ZBrush 2022 和 2025 上测试过，ZBrush $year 可能无法使用。" 'Yellow'
+        Say "本插件只在 ZBrush 2022、2025 和 2026 上测试过，ZBrush $year 可能无法使用。" 'Yellow'
         $go = [string](Read-Host '仍要继续安装吗？输入 Y 继续，其他键取消')
         if ($go.Trim() -notmatch '^[Yy]') { throw '已取消安装。' }
     }
@@ -323,7 +324,10 @@ try {
     # ---- Files -------------------------------------------------------------
     Say ''
     Say '正在复制插件文件 ...' 'White'
-    $pluginFolder = Join-Path $zbrush 'ZStartup\ZPlugs64'
+    # ZBrush 2026.1 起安装目录不再有 ZStartup，自带和第三方插件都放 ZData\ZPlugs64；
+    # 2025 及更早仍然用 ZStartup\ZPlugs64。
+    if ($year -ge 2026) { $pluginFolder = Join-Path $zbrush 'ZData\ZPlugs64' }
+    else { $pluginFolder = Join-Path $zbrush 'ZStartup\ZPlugs64' }
     New-Item -Path $pluginFolder -ItemType Directory -Force | Out-Null
     $backupFolder = Join-Path $workFolder ('backup_143_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
     New-Item -Path $backupFolder -ItemType Directory | Out-Null
@@ -363,7 +367,11 @@ try {
     # there is ignored unless a .zsc of the same name already exists. So each
     # version gets a copy compiled by that version, dated after the .txt so
     # ZBrush does not try to recompile it.
-    if ($year -ge 2025) { $compiledSource = $compiled2025 } else { $compiledSource = $compiled2022 }
+    # 某个版本编译出来的 .zsc 不能被别的版本加载（2025 的产物在 2026 上会直接崩溃），
+    # 所以每个大版本都用自己那份编译好的面板。
+    if ($year -ge 2026) { $compiledSource = $compiled2026 }
+    elseif ($year -ge 2025) { $compiledSource = $compiled2025 }
+    else { $compiledSource = $compiled2022 }
     $compiledDestination = Join-Path $pluginFolder 'LocalQuadRetopo.zsc'
     if (Test-Path -LiteralPath $compiledDestination) {
         Copy-Item -LiteralPath $compiledDestination -Destination $backupFolder
