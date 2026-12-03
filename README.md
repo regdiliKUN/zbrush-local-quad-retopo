@@ -4,6 +4,9 @@ ZBrush 2022 / 2025 / 2026 plug-in that rebuilds **only the masked area** of a me
 
 ZBrush 2022 / 2025 / 2026 插件：只把**遮罩区域**重新布成四边面，新旧两部分在遮罩边界上焊接。保留区域的表面位置不变。若全四边面拼接需要额外的边界顶点，插件可在共边上加一个中点，并细分遮罩外相邻的一面。
 
+<!-- GIF 占位 / GIF placeholder：录好后放到 docs/demo.gif，删掉下一行首尾的注释符号即可显示 -->
+<!-- <p align="center"><img src="docs/demo.gif" width="720" alt="demo"></p> -->
+
 > 觉得好用的话，点个 ⭐ Star 支持一下 · If you find it useful, please give it a ⭐ Star!
 
 ## Download · 下载
