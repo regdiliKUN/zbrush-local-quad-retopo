@@ -4,8 +4,13 @@ ZBrush 2022 / 2025 / 2026 plug-in that rebuilds **only the masked area** of a me
 
 ZBrush 2022 / 2025 / 2026 插件：只把**遮罩区域**重新布成四边面，新旧两部分在遮罩边界上焊接。保留区域的表面位置不变。若全四边面拼接需要额外的边界顶点，插件可在共边上加一个中点，并细分遮罩外相邻的一面。
 
-<!-- GIF 占位 / GIF placeholder：录好后放到 docs/demo.gif，删掉下一行首尾的注释符号即可显示 -->
-<!-- <p align="center"><img src="docs/demo.gif" width="720" alt="demo"></p> -->
+![Ctrl 拖出遮罩，点击规则布线；左侧为原始线框，右侧为重拓扑结果。 / Mask the triangles, run Retopo Mask - Regular, then compare the wireframes.](docs/media/LocalQuadRetopo.gif)
+
+[19 秒实录 · Watch MP4](docs/media/LocalQuadRetopo.mp4) · [中文字幕](docs/media/LocalQuadRetopo.zh-CN.srt) · [English subtitles](docs/media/LocalQuadRetopo.en.srt) · [演示网格 · Sample OBJ](docs/media/PatchGrid.obj)
+
+本次 ZBrush 2025.0.1 实测中，遮罩内的 96 个三角面和 8 个四边面重建为 56 个四边面。前后线框以相同视角并排显示，黄框标出同一处外围网格。对比 ZBrush 重新导出的模型，遮罩外 328 个面的顶点位置和连接顺序一致，边界新增顶点为 0。
+
+In this run, **Retopo Mask - Regular** rebuilt 96 triangles and 8 quads as 56 quads. The yellow boxes mark the same exterior cells in both views. All 328 exterior faces retained their vertex positions and connectivity in the ZBrush re-export, with no new seam vertices.
 
 > 觉得好用的话，点个 ⭐ Star 支持一下 · If you find it useful, please give it a ⭐ Star!
 

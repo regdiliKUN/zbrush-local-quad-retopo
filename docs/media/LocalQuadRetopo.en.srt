@@ -1,0 +1,19 @@
+﻿1
+00:00:00,000 --> 00:00:02,500
+Diagonals mark the triangles in the middle. Quads surround them.
+
+2
+00:00:02,500 --> 00:00:07,000
+Hold Ctrl and drag a rectangular mask over the triangles.
+
+3
+00:00:07,000 --> 00:00:10,500
+Click Retopo Mask - Regular.
+
+4
+00:00:10,500 --> 00:00:14,500
+Inside: 96 triangles and 8 quads become 56 quads.
+
+5
+00:00:14,500 --> 00:00:19,000
+All 328 exterior faces keep their edges. No seam vertices were added.
