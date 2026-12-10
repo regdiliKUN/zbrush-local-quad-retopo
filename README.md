@@ -20,6 +20,7 @@ In this run, **Retopo Mask - Regular** rebuilt 96 triangles and 8 quads as 56 qu
 
 - [LocalQuadRetopo_1.5.0_CN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_CN.zip) — 中文版
 - [LocalQuadRetopo_1.5.0_EN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_EN.zip) — English
+- [LocalQuadRetopo_1.5.1_JA.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.1/LocalQuadRetopo_1.5.1_JA.zip) — 日本語（日文版，v1.5.1 新增）
 
 Click a link to download directly, or see all versions on the [Releases page](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/latest). · 点链接直接下载，历史版本见 [Releases 页面](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/latest)。
 
@@ -58,6 +59,7 @@ Works well with Sculptris Pro: sculpt freely, mask the triangulated area, press 
 
 - 中文：[使用说明](plugin/cn/使用说明.txt) · [用户指南](plugin/cn/用户指南.txt)
 - English: [README](plugin/en/README.txt) · [User Guide](plugin/en/User%20Guide.txt)
+- 日本語: [README](plugin/ja/README.txt) · [使い方](plugin/ja/使い方.txt)
 
 ## Limitations · 限制
 
@@ -71,6 +73,7 @@ Works well with Sculptris Pro: sculpt freely, mask the triangulated area, press 
 ```
 plugin/cn/   Chinese edition (installer, panel, Python backend, docs)
 plugin/en/   English edition
+plugin/ja/   Japanese edition (panel built by tools/make_ja.py, installer by tools/make_ja_installer.py)
 download/    ready-to-install zip packages
 ```
 

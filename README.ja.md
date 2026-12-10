@@ -14,7 +14,8 @@ ZBrush 2022 / 2025 / 2026 用プラグイン：メッシュの**マスクした�
 
 ## ダウンロード
 
-- [LocalQuadRetopo_1.5.0_EN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_EN.zip) — 英語版（日本語 UI の ZBrush でも使えます）
+- [LocalQuadRetopo_1.5.1_JA.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.1/LocalQuadRetopo_1.5.1_JA.zip) — 日本語版（v1.5.1 で追加）
+- [LocalQuadRetopo_1.5.0_EN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_EN.zip) — 英語版
 - [LocalQuadRetopo_1.5.0_CN.zip](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/download/v1.5.0/LocalQuadRetopo_1.5.0_CN.zip) — 中国語版
 
 リンクをクリックすると直接ダウンロードできます。過去のバージョンは [Releases ページ](https://github.com/regdiliKUN/zbrush-local-quad-retopo/releases/latest)を参照してください。
@@ -30,17 +31,17 @@ ZBrush 2022 / 2025 / 2026 用プラグイン：メッシュの**マスクした�
 
 ## 機能
 
-| | Regular（規則的な配置） | Honeycomb（ハニカム配置） |
+| | 規則配置（Regular） | ハニカム（Honeycomb） |
 |---|---|---|
 | 見た目 | 周囲が規則的なグリッドならそのままグリッド線を延長。そうでなければ ZRemesher の規則グリッド + 一周の遷移面 | 大きさのそろった四角形 |
 | 速度 | 約 5〜25 秒 | 約 2〜15 秒 |
 | ZRemesher の使用 | 周囲が規則グリッドでないときのみ | なし |
 
-- **Local ZRemesh**：マスク範囲だけに ZRemesher を実行。あなたの ZRemesher 設定とガイドカーブを使い、境界は溶接されたまま
-- **Local DynaMesh**：マスク範囲だけを DynaMesh で均一な四角形にし、マスク外と溶接。解像度は目標面数から自動換算
+- **局所 ZRemesh**（Local ZRemesh）：マスク範囲だけに ZRemesher を実行。あなたの ZRemesher 設定とガイドカーブを使い、境界は溶接されたまま
+- **局所 DynaMesh**（Local DynaMesh）：マスク範囲だけを DynaMesh で均一な四角形にし、マスク外と溶接。解像度は目標面数から自動換算
 - 目標面数 `0` = 自動。マスク周囲の密度で決定
-- **Recommend Faces**（推奨面数）ボタン
-- **Back to Original**（元のモデルに戻る）でいつでも元のサブツールへ切り替え
+- **推奨面数**（Recommend Faces）ボタン
+- **元のモデルに戻す**（Back to Original）でいつでも元のサブツールへ切り替え
 - 失敗時は自動でロールバックし理由を表示。モデルを壊しません
 - ポリペイントとマスクを保持
 
@@ -48,6 +49,7 @@ Sculptris Pro との相性抜群：自由に彫り、三角形になった部分
 
 ## ドキュメント
 
+- 日本語：[README](plugin/ja/README.txt) · [使い方](plugin/ja/使い方.txt)
 - 英語：[README](plugin/en/README.txt) · [User Guide](plugin/en/User%20Guide.txt)
 - 中国語：[使用说明](plugin/cn/使用说明.txt) · [用户指南](plugin/cn/用户指南.txt)
 
@@ -63,6 +65,7 @@ Sculptris Pro との相性抜群：自由に彫り、三角形になった部分
 ```
 plugin/cn/   中国語版（インストーラ、パネル、Python バックエンド、ドキュメント）
 plugin/en/   英語版
+plugin/ja/   日本語版（パネルは tools/make_ja.py、インストーラーは tools/make_ja_installer.py で生成）
 download/    すぐにインストールできる zip パッケージ
 ```
 

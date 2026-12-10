@@ -1,0 +1,1466 @@
+// LocalQuadRetopo for ZBrush 2022 / 2025 / 2026 (the installer sets IConfig to the target version)
+// 1.5.0: Local ZRemesh and Local DynaMesh buttons.
+// 1.4.4: the regular layout continues a regular surrounding grid first and never
+// falls back to honeycomb on its own.
+// Version 1.5.0. Both layouts check the mask first; a mask covering the whole SubTool is refused. Two run buttons (regular / honeycomb) instead of a switch. ZRemesher runs only for the regular layout and never on a self-crossing patch. Two layouts: regular (ZRemesher block + transition band) or honeycomb. Recommend button restores the mask; target 0 = automatic. Stage trace in C:/LQR/lqr_stage.txt; target slider 0-5000 in steps of 10, default 500.
+// This ZScript stays ASCII. StrFromAsc supplies the Japanese UI strings (built by tools/make_ja.py).
+
+[IConfig, 2025]
+
+// -----------------------------------------------------------------------------
+// Global state (Top Level). Numeric vars by name, string vars by #name.
+// -----------------------------------------------------------------------------
+[VarDef, LQRVSTAT, 0]
+[VarDef, LQRTMP, 0]
+[VarDef, LQRN, 0]
+[VarDef, LQRI, 0]
+[VarDef, LQRHIT, 0]
+[VarDef, LQRBYTES, 0]
+[VarDef, LQRWAITLOOPS, 120]
+[VarDef, LQRKEEP, 0]
+[VarDef, LQRSUBCOUNT, 0]
+[VarDef, LQRBASEIDX, 0]
+[VarDef, LQRAREAFULL, 0]
+[VarDef, LQRAREAVIS, 0]
+[VarDef, LQRRATIO, 1]
+[VarDef, LQRMODE, 0]
+[VarDef, LQRTARGET, 0]
+[VarDef, LQRPHASE, 0]
+[VarDef, LQRSERIAL, 0]
+[VarDef, LQRPREFIX, ""]
+[VarDef, LQRORIG, -1]
+[VarDef, LQRWORK, -1]
+[VarDef, LQRTOOL, -1]
+[VarDef, LQRREADY, 0]
+[VarDef, LQRPIPE, ""]
+[VarDef, LQRSELECTION, ""]
+[VarDef, LQRRECOVERED, ""]
+[VarDef, LQRROUNDTRIP, ""]
+[VarDef, LQRSTATUS(256)]
+
+[VarDef, LQRDIR, ""]
+[VarDef, LQRBEFORE, ""]
+[VarDef, LQRAFTER, ""]
+[VarDef, LQRREPORT, ""]
+[VarDef, LQRLAUNCHER, "C:/LQR/LqrLaunch.exe"]
+[VarDef, LQRSETTINGS, ""]
+[VarDef, LQRSTAGE, 0]
+[VarDef, LQRSTAGEFILE, "C:/LQR/lqr_stage.txt"]
+[VarDef, LQRSTAGETXT, ""]
+[VarDef, LQRLINE, ""]
+[VarDef, LQRMSG, ""]
+[VarDef, LQRCMD, ""]
+// ---------------------------------------------------------------------------
+// Chinese UI strings, built at RUNTIME from UTF-8 byte values (StrFromAsc).
+// The ZScript compiler strips non-ASCII literals, so the .TXT must stay pure
+// ASCII; these vars carry the Chinese labels instead. VarDef defaults are
+// English so the UI stays CONSISTENT even if the top-level VarSet block
+// were ever skipped (creation and later IGet/ISet use the SAME var).
+// Mapping: see lqr_strings_map.txt next to this generator.
+// ---------------------------------------------------------------------------
+[VarDef, LQRCN2, ""]
+[VarDef, LQRCN3, ""]
+[VarDef, LQRCN4, ""]
+[VarDef, LQRCN15, ""]
+[VarDef, LQRCN16, ""]
+[VarDef, LQRCN20, ""]
+[VarDef, LQRCN22, ""]
+[VarDef, LQRCN23, ""]
+[VarDef, LQRCN24, ""]
+[VarDef, LQRCN25, "ZPlugin:Local Quad Retopo:Target K"]
+[VarDef, LQRCN45, ""]
+[VarDef, LQRCN51, ""]
+[VarDef, LQRCN71, "ZPlugin:Local Quad Retopo"]
+[VarDef, LQRCN88, ""]
+[VarDef, LQRCN100, "ZPlugin:Local Quad Retopo:RUN"]
+[VarDef, LQRCN110, "ZPlugin:Local Quad Retopo:RECOMMEND"]
+[VarDef, LQRCN120, "ZPlugin:Local Quad Retopo:REGULAR"]
+[VarDef, LQRCN121, ""]
+[VarDef, LQRGRID, 0]
+[VarDef, LQRWANT, 0]
+[VarDef, LQRCN122, ""]
+[VarDef, LQRRISK, 0]
+[VarDef, LQRQUIET, 0]
+[VarDef, LQRAUTO, 0]
+[VarDef, LQRJOBMODE, 0]
+[VarDef, LQRJOBT, 0]
+[VarDef, LQRCN111, ""]
+[VarDef, LQRCN112, ""]
+[VarDef, LQRDIGIT, 0]
+[VarDef, LQRRECN, 0]
+[VarDef, LQRCN101, ""]
+[VarDef, LQRCN104, "ZPlugin:Local Quad Retopo:Rollback"]
+[VarDef, LQRCN105, ""]
+[VarDef, LQRCONT, 0]
+[VarDef, LQRUSERT, 0]
+[VarDef, LQRCN130, ""]
+[VarDef, LQRCN131, ""]
+[VarDef, LQRCN132, ""]
+[VarDef, LQRCN133, ""]
+[VarDef, LQRCN134, ""]
+[VarDef, LQRCN140, ""]
+[VarDef, LQRCN141, ""]
+[VarDef, LQRCN142, ""]
+[VarDef, LQRCN143, ""]
+[VarDef, LQRCN144, ""]
+[VarDef, LQRCN145, ""]
+[VarDef, LQRCN146, ""]
+[VarDef, LQRCN147, ""]
+[VarDef, LQRCN148, ""]
+[VarDef, LQRCN149, ""]
+[VarDef, LQRCN150, ""]
+[VarDef, LQRCN151, ""]
+[VarDef, LQRZR, 0]
+[VarDef, LQRHEAD, ""]
+[VarDef, LQRSLAB, ""]
+[VarDef, LQRDYRES, 0]
+[VarDef, LQRDYQT, 0]
+[VarDef, LQRDYQ, 0]
+[VarDef, LQRSQ, 1]
+[VarDef, LQRDYSER, 0]
+[VarDef, LQRDM, "Tool:Geometry:DynaMesh:DynaMesh"]
+[VarDef, LQRDMRES, "Tool:Geometry:DynaMesh:Resolution"]
+
+// --- runtime construction (executed at plugin load, verified on 2025.0.1) ---
+[VarSet, LQRCN2, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 133],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 231],[StrFromAsc, 183],[StrFromAsc, 168]]]
+[VarSet, LQRCN2, [StrMerge, #LQRCN2, [StrFromAsc, 233],[StrFromAsc, 155],[StrFromAsc, 134],[StrFromAsc, 229],[StrFromAsc, 143],[StrFromAsc, 175],[StrFromAsc, 232],[StrFromAsc, 131],[StrFromAsc, 189]]]
+[VarSet, LQRCN2, [StrMerge, #LQRCN2, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170]]]
+[VarSet, LQRCN2, [StrMerge, #LQRCN2, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 161],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 131],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 183]]]
+[VarSet, LQRCN2, [StrMerge, #LQRCN2, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 165],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 233],[StrFromAsc, 129],[StrFromAsc, 184]]]
+[VarSet, LQRCN2, [StrMerge, #LQRCN2, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143]]]
+[VarSet, LQRCN2, [StrMerge, #LQRCN2, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132]]]
+[VarSet, LQRCN2, [StrMerge, #LQRCN2, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN3, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 191],[StrFromAsc, 133],[StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170]]]
+[VarSet, LQRCN3, [StrMerge, #LQRCN3, [StrFromAsc, 32],[StrFromAsc, 90],[StrFromAsc, 66],[StrFromAsc, 114],[StrFromAsc, 117],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32],[StrFromAsc, 227]]]
+[VarSet, LQRCN3, [StrMerge, #LQRCN3, [StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 169],[StrFromAsc, 159],[StrFromAsc, 232],[StrFromAsc, 131],[StrFromAsc, 189],[StrFromAsc, 227]]]
+[VarSet, LQRCN3, [StrMerge, #LQRCN3, [StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 134],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 161],[StrFromAsc, 32]]]
+[VarSet, LQRCN4, [StrMerge, [StrFromAsc, 32],[StrFromAsc, 229],[StrFromAsc, 128],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 189]]]
+[VarSet, LQRCN4, [StrMerge, #LQRCN4, [StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN4, [StrMerge, #LQRCN4, [StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 229],[StrFromAsc, 129]]]
+[VarSet, LQRCN4, [StrMerge, #LQRCN4, [StrFromAsc, 156],[StrFromAsc, 230],[StrFromAsc, 173],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN4, [StrMerge, #LQRCN4, [StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN4, [StrMerge, #LQRCN4, [StrFromAsc, 130]]]
+[VarSet, LQRCN15, [StrMerge, [StrFromAsc, 230],[StrFromAsc, 164],[StrFromAsc, 156],[StrFromAsc, 232],[StrFromAsc, 168],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171]]]
+[VarSet, LQRCN15, [StrMerge, #LQRCN15, [StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 177],[StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151]]]
+[VarSet, LQRCN15, [StrMerge, #LQRCN15, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159]]]
+[VarSet, LQRCN15, [StrMerge, #LQRCN15, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 172],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 157]]]
+[VarSet, LQRCN15, [StrMerge, #LQRCN15, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 154]]]
+[VarSet, LQRCN16, [StrMerge, [StrFromAsc, 230],[StrFromAsc, 164],[StrFromAsc, 156],[StrFromAsc, 232],[StrFromAsc, 168],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 151]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 173],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 169]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 229],[StrFromAsc, 191],[StrFromAsc, 156]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 231],[StrFromAsc, 173],[StrFromAsc, 148],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 229],[StrFromAsc, 133],[StrFromAsc, 131],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 162]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 230],[StrFromAsc, 174],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN16, [StrMerge, #LQRCN16, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN20, [StrMerge, [StrFromAsc, 231],[StrFromAsc, 143],[StrFromAsc, 190],[StrFromAsc, 229],[StrFromAsc, 156],[StrFromAsc, 168],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN20, [StrMerge, #LQRCN20, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171]]]
+[VarSet, LQRCN20, [StrMerge, #LQRCN20, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 230],[StrFromAsc, 136],[StrFromAsc, 187]]]
+[VarSet, LQRCN20, [StrMerge, #LQRCN20, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 139],[StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 141]]]
+[VarSet, LQRCN20, [StrMerge, #LQRCN20, [StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 231],[StrFromAsc, 181],[StrFromAsc, 144]]]
+[VarSet, LQRCN20, [StrMerge, #LQRCN20, [StrFromAsc, 230],[StrFromAsc, 158],[StrFromAsc, 156],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 130]]]
+[VarSet, LQRCN20, [StrMerge, #LQRCN20, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155]]]
+[VarSet, LQRCN20, [StrMerge, #LQRCN20, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN22, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 133],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 32],[StrFromAsc, 84],[StrFromAsc, 32]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 231],[StrFromAsc, 183],[StrFromAsc, 168],[StrFromAsc, 233],[StrFromAsc, 155],[StrFromAsc, 134]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 137]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 80],[StrFromAsc, 111],[StrFromAsc, 108],[StrFromAsc, 121],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 51]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 68],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 181],[StrFromAsc, 227]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 233],[StrFromAsc, 129],[StrFromAsc, 184],[StrFromAsc, 227]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 227]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 129],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227]]]
+[VarSet, LQRCN22, [StrMerge, #LQRCN22, [StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN23, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 230],[StrFromAsc, 156],[StrFromAsc, 128],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 130],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 142],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 181],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 163],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 184],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 179],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 172],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 229],[StrFromAsc, 136]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138],[StrFromAsc, 230],[StrFromAsc, 155],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN23, [StrMerge, #LQRCN23, [StrFromAsc, 130]]]
+[VarSet, LQRCN24, [StrMerge, [StrFromAsc, 231],[StrFromAsc, 143],[StrFromAsc, 190],[StrFromAsc, 229],[StrFromAsc, 156],[StrFromAsc, 168],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 181],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 132]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 230],[StrFromAsc, 156],[StrFromAsc, 137],[StrFromAsc, 229],[StrFromAsc, 138],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 32],[StrFromAsc, 80],[StrFromAsc, 111],[StrFromAsc, 108],[StrFromAsc, 121],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 51],[StrFromAsc, 68],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 136]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 232],[StrFromAsc, 161],[StrFromAsc, 168],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 231],[StrFromAsc, 169],[StrFromAsc, 141]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 32],[StrFromAsc, 48],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 137],[StrFromAsc, 227]]]
+[VarSet, LQRCN24, [StrMerge, #LQRCN24, [StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN25, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN25, [StrMerge, #LQRCN25, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN25, [StrMerge, #LQRCN25, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN25, [StrMerge, #LQRCN25, [StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 58],[StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 168],[StrFromAsc, 153]]]
+[VarSet, LQRCN25, [StrMerge, #LQRCN25, [StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 136]]]
+[VarSet, LQRCN25, [StrMerge, #LQRCN25, [StrFromAsc, 48],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 232],[StrFromAsc, 135],[StrFromAsc, 170],[StrFromAsc, 229]]]
+[VarSet, LQRCN25, [StrMerge, #LQRCN25, [StrFromAsc, 139],[StrFromAsc, 149],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 137]]]
+[VarSet, LQRCN45, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 135],[StrFromAsc, 166],[StrFromAsc, 231],[StrFromAsc, 144],[StrFromAsc, 134],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 181],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 132]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 228],[StrFromAsc, 184],[StrFromAsc, 128],[StrFromAsc, 233],[StrFromAsc, 131],[StrFromAsc, 168],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 145],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 134]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 134],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 230],[StrFromAsc, 143],[StrFromAsc, 143]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132]]]
+[VarSet, LQRCN45, [StrMerge, #LQRCN45, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN51, [StrMerge, [StrFromAsc, 70],[StrFromAsc, 114],[StrFromAsc, 101],[StrFromAsc, 101],[StrFromAsc, 122],[StrFromAsc, 101],[StrFromAsc, 66],[StrFromAsc, 111],[StrFromAsc, 114]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 100],[StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 232],[StrFromAsc, 166]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 164],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 154],[StrFromAsc, 229],[StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 128],[StrFromAsc, 231],[StrFromAsc, 154],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 230],[StrFromAsc, 186]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 182],[StrFromAsc, 230],[StrFromAsc, 142],[StrFromAsc, 165],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 228],[StrFromAsc, 191]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 157],[StrFromAsc, 232],[StrFromAsc, 168],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 228],[StrFromAsc, 184]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 173],[StrFromAsc, 230],[StrFromAsc, 173],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN51, [StrMerge, #LQRCN51, [StrFromAsc, 130]]]
+[VarSet, LQRCN71, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN71, [StrMerge, #LQRCN71, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN71, [StrMerge, #LQRCN71, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN71, [StrMerge, #LQRCN71, [StrFromAsc, 131],[StrFromAsc, 157]]]
+[VarSet, LQRCN88, [StrMerge, [StrFromAsc, 48],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 229],[StrFromAsc, 145],[StrFromAsc, 168],[StrFromAsc, 229]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 229],[StrFromAsc, 175],[StrFromAsc, 134],[StrFromAsc, 229]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 186],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 229],[StrFromAsc, 144],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 130],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 49],[StrFromAsc, 48],[StrFromAsc, 48],[StrFromAsc, 32]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 228],[StrFromAsc, 187],[StrFromAsc, 165],[StrFromAsc, 228],[StrFromAsc, 184],[StrFromAsc, 138],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 168],[StrFromAsc, 153],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 230],[StrFromAsc, 140],[StrFromAsc, 135]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 154],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 159]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 233],[StrFromAsc, 154],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 229],[StrFromAsc, 162],[StrFromAsc, 131]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 231],[StrFromAsc, 149],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 168],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 229],[StrFromAsc, 189],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138]]]
+[VarSet, LQRCN88, [StrMerge, #LQRCN88, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN120, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN120, [StrMerge, #LQRCN120, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN120, [StrMerge, #LQRCN120, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN120, [StrMerge, #LQRCN120, [StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 58],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185]]]
+[VarSet, LQRCN120, [StrMerge, #LQRCN120, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170]]]
+[VarSet, LQRCN120, [StrMerge, #LQRCN120, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 136]]]
+[VarSet, LQRCN120, [StrMerge, #LQRCN120, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 171]]]
+[VarSet, LQRCN120, [StrMerge, #LQRCN120, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 160],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 137]]]
+[VarSet, LQRCN121, [StrMerge, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 233],[StrFromAsc, 131],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 136],[StrFromAsc, 134],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 229],[StrFromAsc, 157],[StrFromAsc, 135],[StrFromAsc, 228],[StrFromAsc, 184],[StrFromAsc, 128],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 171]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 160],[StrFromAsc, 231],[StrFromAsc, 138],[StrFromAsc, 182],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232],[StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 156],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 180],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 146],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 154],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 230],[StrFromAsc, 156],[StrFromAsc, 128],[StrFromAsc, 233],[StrFromAsc, 128]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 230],[StrFromAsc, 156],[StrFromAsc, 128],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 130],[StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 137],[StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 154],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN121, [StrMerge, #LQRCN121, [StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN122, [StrMerge, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 231],[StrFromAsc, 175],[StrFromAsc, 132],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 232],[StrFromAsc, 135],[StrFromAsc, 170],[StrFromAsc, 229],[StrFromAsc, 183],[StrFromAsc, 177],[StrFromAsc, 228],[StrFromAsc, 186],[StrFromAsc, 164]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 229],[StrFromAsc, 183],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 154]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 129]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 139]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 160],[StrFromAsc, 233],[StrFromAsc, 133],[StrFromAsc, 141]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 231],[StrFromAsc, 189],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 229],[StrFromAsc, 136],[StrFromAsc, 135]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138],[StrFromAsc, 230],[StrFromAsc, 155],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159]]]
+[VarSet, LQRCN122, [StrMerge, #LQRCN122, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN110, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN110, [StrMerge, #LQRCN110, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN110, [StrMerge, #LQRCN110, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN110, [StrMerge, #LQRCN110, [StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 58],[StrFromAsc, 230],[StrFromAsc, 142],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 165],[StrFromAsc, 168]]]
+[VarSet, LQRCN110, [StrMerge, #LQRCN110, [StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176]]]
+[VarSet, LQRCN111, [StrMerge, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 230],[StrFromAsc, 143],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 137]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 230],[StrFromAsc, 138],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 168]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175],[StrFromAsc, 229],[StrFromAsc, 145],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 229],[StrFromAsc, 175],[StrFromAsc, 134]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 229],[StrFromAsc, 186],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 137]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 230],[StrFromAsc, 142],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 165],[StrFromAsc, 168],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 168],[StrFromAsc, 153],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 232],[StrFromAsc, 168],[StrFromAsc, 136]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 231],[StrFromAsc, 174],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 169],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 164]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 128],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 229],[StrFromAsc, 133],[StrFromAsc, 165],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN111, [StrMerge, #LQRCN111, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN112, [StrMerge, [StrFromAsc, 230],[StrFromAsc, 142],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 165],[StrFromAsc, 168],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN112, [StrMerge, #LQRCN112, [StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 168],[StrFromAsc, 153],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN112, [StrMerge, #LQRCN112, [StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 154]]]
+[VarSet, LQRCN100, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN100, [StrMerge, #LQRCN100, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN100, [StrMerge, #LQRCN100, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN100, [StrMerge, #LQRCN100, [StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 58],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185]]]
+[VarSet, LQRCN100, [StrMerge, #LQRCN100, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170]]]
+[VarSet, LQRCN100, [StrMerge, #LQRCN100, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 136]]]
+[VarSet, LQRCN100, [StrMerge, #LQRCN100, [StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 143],[StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 135],[StrFromAsc, 233],[StrFromAsc, 133],[StrFromAsc, 141]]]
+[VarSet, LQRCN100, [StrMerge, #LQRCN100, [StrFromAsc, 231],[StrFromAsc, 189],[StrFromAsc, 174],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 137]]]
+[VarSet, LQRCN101, [StrMerge, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 229],[StrFromAsc, 190],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 230],[StrFromAsc, 138],[StrFromAsc, 188]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 150]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 229],[StrFromAsc, 129],[StrFromAsc, 180],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 143]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 135],[StrFromAsc, 231],[StrFromAsc, 154],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 131]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 137]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 157],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 229],[StrFromAsc, 187],[StrFromAsc, 182],[StrFromAsc, 233],[StrFromAsc, 149],[StrFromAsc, 183]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 233],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 176],[StrFromAsc, 32],[StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 229]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232],[StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 239]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 188],[StrFromAsc, 139],[StrFromAsc, 231],[StrFromAsc, 167],[StrFromAsc, 187],[StrFromAsc, 232],[StrFromAsc, 161],[StrFromAsc, 140],[StrFromAsc, 229]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 184],[StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 129],[StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 145],[StrFromAsc, 227]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 130],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 176],[StrFromAsc, 231],[StrFromAsc, 144],[StrFromAsc, 134],[StrFromAsc, 231]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 148],[StrFromAsc, 177],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 232],[StrFromAsc, 161],[StrFromAsc, 168],[StrFromAsc, 231]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 164],[StrFromAsc, 186],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 162],[StrFromAsc, 227]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 228]]]
+[VarSet, LQRCN101, [StrMerge, #LQRCN101, [StrFromAsc, 184],[StrFromAsc, 141],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN104, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN104, [StrMerge, #LQRCN104, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN104, [StrMerge, #LQRCN104, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN104, [StrMerge, #LQRCN104, [StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 58],[StrFromAsc, 229],[StrFromAsc, 133],[StrFromAsc, 131],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN104, [StrMerge, #LQRCN104, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171]]]
+[VarSet, LQRCN104, [StrMerge, #LQRCN104, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 230],[StrFromAsc, 136],[StrFromAsc, 187],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153]]]
+[VarSet, LQRCN105, [StrMerge, [StrFromAsc, 231],[StrFromAsc, 143],[StrFromAsc, 190],[StrFromAsc, 229],[StrFromAsc, 156],[StrFromAsc, 168],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 141],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 158]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 159],[StrFromAsc, 232],[StrFromAsc, 161],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 139],[StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 181],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 132]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 230],[StrFromAsc, 136],[StrFromAsc, 187],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN105, [StrMerge, #LQRCN105, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+
+
+[VarSet, LQRCN130, [StrMerge, [StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 143],[StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 135],[StrFromAsc, 233],[StrFromAsc, 133],[StrFromAsc, 141]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 231],[StrFromAsc, 189],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 154],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 162]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 228],[StrFromAsc, 184],[StrFromAsc, 141],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 154]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 150],[StrFromAsc, 229],[StrFromAsc, 129],[StrFromAsc, 180],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 143],[StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 176]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 131],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 137]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 231],[StrFromAsc, 181]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 144],[StrFromAsc, 230],[StrFromAsc, 158],[StrFromAsc, 156],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 130],[StrFromAsc, 229],[StrFromAsc, 162]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 131],[StrFromAsc, 231],[StrFromAsc, 149],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 229],[StrFromAsc, 144]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 132],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 146],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN130, [StrMerge, #LQRCN130, [StrFromAsc, 163],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN131, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 186],[StrFromAsc, 134],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 154]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 176]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 131],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 137]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 231],[StrFromAsc, 183],[StrFromAsc, 154],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 229],[StrFromAsc, 187],[StrFromAsc, 182]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 233],[StrFromAsc, 149],[StrFromAsc, 183],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 230],[StrFromAsc, 150],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 229],[StrFromAsc, 145],[StrFromAsc, 168]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 144],[StrFromAsc, 140]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 152],[StrFromAsc, 229],[StrFromAsc, 175],[StrFromAsc, 134],[StrFromAsc, 229],[StrFromAsc, 186],[StrFromAsc, 166]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 136]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 168],[StrFromAsc, 153],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 191]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 163],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147]]]
+[VarSet, LQRCN131, [StrMerge, #LQRCN131, [StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN132, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 186],[StrFromAsc, 134],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN132, [StrMerge, #LQRCN132, [StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 168],[StrFromAsc, 153],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162]]]
+[VarSet, LQRCN132, [StrMerge, #LQRCN132, [StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 32]]]
+[VarSet, LQRCN133, [StrMerge, [StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 230],[StrFromAsc, 142],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 165]]]
+[VarSet, LQRCN133, [StrMerge, #LQRCN133, [StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 128],[StrFromAsc, 164],[StrFromAsc, 32]]]
+[VarSet, LQRCN134, [StrMerge, [StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 233],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 134],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 164],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 184]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 141],[StrFromAsc, 232],[StrFromAsc, 135],[StrFromAsc, 170],[StrFromAsc, 231],[StrFromAsc, 132],[StrFromAsc, 182],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 140],[StrFromAsc, 230],[StrFromAsc, 142]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 165],[StrFromAsc, 168],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 230],[StrFromAsc, 149]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 230],[StrFromAsc, 138]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 169],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 164],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 128],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 32],[StrFromAsc, 48]]]
+[VarSet, LQRCN134, [StrMerge, #LQRCN134, [StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN140, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN140, [StrMerge, #LQRCN140, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN140, [StrMerge, #LQRCN140, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN140, [StrMerge, #LQRCN140, [StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 58],[StrFromAsc, 229],[StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128]]]
+[VarSet, LQRCN140, [StrMerge, #LQRCN140, [StrFromAsc, 32],[StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104]]]
+[VarSet, LQRCN141, [StrMerge, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 231],[StrFromAsc, 175],[StrFromAsc, 132],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 145],[StrFromAsc, 32],[StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 229]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 174],[StrFromAsc, 159],[StrFromAsc, 232],[StrFromAsc, 161],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 150],[StrFromAsc, 229],[StrFromAsc, 129],[StrFromAsc, 180],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 145],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 141]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 232],[StrFromAsc, 168],[StrFromAsc, 173]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 154],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 136],[StrFromAsc, 65],[StrFromAsc, 100],[StrFromAsc, 97]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 112],[StrFromAsc, 116],[StrFromAsc, 105],[StrFromAsc, 118],[StrFromAsc, 101],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 130],[StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 131],[StrFromAsc, 151],[StrFromAsc, 228],[StrFromAsc, 191],[StrFromAsc, 157],[StrFromAsc, 230],[StrFromAsc, 140],[StrFromAsc, 129],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 172],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 164],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 131],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 188],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 228]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 189],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 229]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 162],[StrFromAsc, 131],[StrFromAsc, 231],[StrFromAsc, 149],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 229]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 144],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 129],[StrFromAsc, 145],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 176],[StrFromAsc, 231]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 167],[StrFromAsc, 187],[StrFromAsc, 232],[StrFromAsc, 161],[StrFromAsc, 140],[StrFromAsc, 229],[StrFromAsc, 184],[StrFromAsc, 175],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 232],[StrFromAsc, 191],[StrFromAsc, 189],[StrFromAsc, 229],[StrFromAsc, 138],[StrFromAsc, 160],[StrFromAsc, 227]]]
+[VarSet, LQRCN141, [StrMerge, #LQRCN141, [StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN142, [StrMerge, [StrFromAsc, 90],[StrFromAsc, 80],[StrFromAsc, 108],[StrFromAsc, 117],[StrFromAsc, 103],[StrFromAsc, 105],[StrFromAsc, 110],[StrFromAsc, 58],[StrFromAsc, 229]]]
+[VarSet, LQRCN142, [StrMerge, #LQRCN142, [StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 155],[StrFromAsc, 232]]]
+[VarSet, LQRCN142, [StrMerge, #LQRCN142, [StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 136],[StrFromAsc, 227]]]
+[VarSet, LQRCN142, [StrMerge, #LQRCN142, [StrFromAsc, 131],[StrFromAsc, 157],[StrFromAsc, 58],[StrFromAsc, 229],[StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128]]]
+[VarSet, LQRCN142, [StrMerge, #LQRCN142, [StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 121],[StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104]]]
+[VarSet, LQRCN143, [StrMerge, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 231],[StrFromAsc, 175],[StrFromAsc, 132],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 145],[StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 121],[StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 229],[StrFromAsc, 157]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 135],[StrFromAsc, 228],[StrFromAsc, 184],[StrFromAsc, 128],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 229],[StrFromAsc, 155]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 155],[StrFromAsc, 232],[StrFromAsc, 167],[StrFromAsc, 146],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 171],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 156],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 138],[StrFromAsc, 231],[StrFromAsc, 155]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 180],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 229],[StrFromAsc, 164]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 150],[StrFromAsc, 229],[StrFromAsc, 129],[StrFromAsc, 180],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 228],[StrFromAsc, 184]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 141],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 229],[StrFromAsc, 162]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 131],[StrFromAsc, 231],[StrFromAsc, 149],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 231],[StrFromAsc, 130]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 148],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 168],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 171],[StrFromAsc, 230],[StrFromAsc, 186],[StrFromAsc, 182],[StrFromAsc, 230],[StrFromAsc, 142],[StrFromAsc, 165],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 130],[StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 174],[StrFromAsc, 230],[StrFromAsc, 168],[StrFromAsc, 153],[StrFromAsc, 233],[StrFromAsc, 157]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 162],[StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176],[StrFromAsc, 32],[StrFromAsc, 48],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 167],[StrFromAsc, 229],[StrFromAsc, 145],[StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 168],[StrFromAsc, 229],[StrFromAsc, 144],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 152],[StrFromAsc, 229],[StrFromAsc, 175]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 134],[StrFromAsc, 229],[StrFromAsc, 186],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 181],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 163],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 184],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 179],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 229],[StrFromAsc, 191],[StrFromAsc, 133],[StrFromAsc, 232],[StrFromAsc, 166]]]
+[VarSet, LQRCN143, [StrMerge, #LQRCN143, [StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN144, [StrMerge, [StrFromAsc, 68],[StrFromAsc, 121],[StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130],[StrFromAsc, 229],[StrFromAsc, 133],[StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 181],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 163],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 184]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 179],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 172]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 229],[StrFromAsc, 137],[StrFromAsc, 138],[StrFromAsc, 233],[StrFromAsc, 153],[StrFromAsc, 164],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 136]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 71],[StrFromAsc, 101],[StrFromAsc, 111],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 116],[StrFromAsc, 114],[StrFromAsc, 121],[StrFromAsc, 32]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 62],[StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 101],[StrFromAsc, 108],[StrFromAsc, 32],[StrFromAsc, 76],[StrFromAsc, 111],[StrFromAsc, 119]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 47],[StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 101],[StrFromAsc, 108],[StrFromAsc, 32]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 72],[StrFromAsc, 105],[StrFromAsc, 103],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 137]]]
+[VarSet, LQRCN144, [StrMerge, #LQRCN144, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN145, [StrMerge, [StrFromAsc, 68],[StrFromAsc, 121],[StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32]]]
+[VarSet, LQRCN145, [StrMerge, #LQRCN145, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 156],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 179]]]
+[VarSet, LQRCN145, [StrMerge, #LQRCN145, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 164]]]
+[VarSet, LQRCN145, [StrMerge, #LQRCN145, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170]]]
+[VarSet, LQRCN145, [StrMerge, #LQRCN145, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 129]]]
+[VarSet, LQRCN145, [StrMerge, #LQRCN145, [StrFromAsc, 229],[StrFromAsc, 129],[StrFromAsc, 156],[StrFromAsc, 230],[StrFromAsc, 173],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151]]]
+[VarSet, LQRCN145, [StrMerge, #LQRCN145, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159]]]
+[VarSet, LQRCN145, [StrMerge, #LQRCN145, [StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN146, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 121]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 175],[StrFromAsc, 229],[StrFromAsc, 162],[StrFromAsc, 131],[StrFromAsc, 231],[StrFromAsc, 149],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 164],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 154],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 129],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 167],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 141],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 153],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 230],[StrFromAsc, 149]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 176],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 136],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 229],[StrFromAsc, 134],[StrFromAsc, 141],[StrFromAsc, 232],[StrFromAsc, 169]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 166],[StrFromAsc, 232],[StrFromAsc, 161],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN146, [StrMerge, #LQRCN146, [StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN147, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 186],[StrFromAsc, 134],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 154]]]
+[VarSet, LQRCN147, [StrMerge, #LQRCN147, [StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114]]]
+[VarSet, LQRCN147, [StrMerge, #LQRCN147, [StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 231],[StrFromAsc, 181],[StrFromAsc, 144],[StrFromAsc, 230],[StrFromAsc, 158]]]
+[VarSet, LQRCN147, [StrMerge, #LQRCN147, [StrFromAsc, 156],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 157],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN147, [StrMerge, #LQRCN147, [StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 228],[StrFromAsc, 189]]]
+[VarSet, LQRCN147, [StrMerge, #LQRCN147, [StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN147, [StrMerge, #LQRCN147, [StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN148, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 186],[StrFromAsc, 134],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 154]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 228],[StrFromAsc, 184],[StrFromAsc, 173],[StrFromAsc, 229],[StrFromAsc, 164]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174],[StrFromAsc, 232],[StrFromAsc, 166],[StrFromAsc, 143],[StrFromAsc, 229],[StrFromAsc, 137]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 135],[StrFromAsc, 231],[StrFromAsc, 154],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 131]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 150],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 173],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 131],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 230],[StrFromAsc, 174],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 229],[StrFromAsc, 162],[StrFromAsc, 131],[StrFromAsc, 231],[StrFromAsc, 149]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171],[StrFromAsc, 231],[StrFromAsc, 167],[StrFromAsc, 187],[StrFromAsc, 232],[StrFromAsc, 161]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 140],[StrFromAsc, 229],[StrFromAsc, 184],[StrFromAsc, 175],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 32],[StrFromAsc, 49]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 32],[StrFromAsc, 229],[StrFromAsc, 145],[StrFromAsc, 168],[StrFromAsc, 232],[StrFromAsc, 191],[StrFromAsc, 189],[StrFromAsc, 229],[StrFromAsc, 138]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN148, [StrMerge, #LQRCN148, [StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN149, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 32],[StrFromAsc, 90],[StrFromAsc, 82]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 101],[StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 229],[StrFromAsc, 162],[StrFromAsc, 131],[StrFromAsc, 231],[StrFromAsc, 149],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 171]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 164],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 170],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 154],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 135],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 171]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 175],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 155],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 147],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 132],[StrFromAsc, 233],[StrFromAsc, 157],[StrFromAsc, 162],[StrFromAsc, 230],[StrFromAsc, 149],[StrFromAsc, 176]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 137],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 136]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 229],[StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 121]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 146],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 163],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN149, [StrMerge, #LQRCN149, [StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN150, [StrMerge, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 231],[StrFromAsc, 175],[StrFromAsc, 132],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 174]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 232],[StrFromAsc, 135],[StrFromAsc, 170],[StrFromAsc, 229],[StrFromAsc, 183],[StrFromAsc, 177],[StrFromAsc, 228],[StrFromAsc, 186],[StrFromAsc, 164]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 229],[StrFromAsc, 183],[StrFromAsc, 174],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 229],[StrFromAsc, 164],[StrFromAsc, 154]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 129],[StrFromAsc, 90],[StrFromAsc, 82],[StrFromAsc, 101]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 109],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 101],[StrFromAsc, 114],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 167],[StrFromAsc, 32],[StrFromAsc, 90],[StrFromAsc, 66],[StrFromAsc, 114],[StrFromAsc, 117],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 232],[StrFromAsc, 144],[StrFromAsc, 189],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 161]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 139],[StrFromAsc, 230],[StrFromAsc, 129],[StrFromAsc, 144],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 140]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 130],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 139]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 129],[StrFromAsc, 229],[StrFromAsc, 129],[StrFromAsc, 156]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 230],[StrFromAsc, 173],[StrFromAsc, 162],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 229],[StrFromAsc, 177],[StrFromAsc, 128],[StrFromAsc, 230],[StrFromAsc, 137],[StrFromAsc, 128],[StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 121]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104],[StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 139],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 171],[StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146],[StrFromAsc, 228],[StrFromAsc, 189]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 191],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 163],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 166],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 143],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 160],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 149],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN150, [StrMerge, #LQRCN150, [StrFromAsc, 132],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+[VarSet, LQRCN151, [StrMerge, [StrFromAsc, 229],[StrFromAsc, 174],[StrFromAsc, 140],[StrFromAsc, 228],[StrFromAsc, 186],[StrFromAsc, 134],[StrFromAsc, 239],[StrFromAsc, 188],[StrFromAsc, 154]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 227],[StrFromAsc, 131],[StrFromAsc, 158],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 185],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 175]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 231],[StrFromAsc, 175],[StrFromAsc, 132],[StrFromAsc, 229],[StrFromAsc, 155],[StrFromAsc, 178],[StrFromAsc, 227],[StrFromAsc, 130],[StrFromAsc, 146]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 32],[StrFromAsc, 68],[StrFromAsc, 121],[StrFromAsc, 110],[StrFromAsc, 97],[StrFromAsc, 77],[StrFromAsc, 101],[StrFromAsc, 115],[StrFromAsc, 104]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 32],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 167],[StrFromAsc, 228],[StrFromAsc, 189],[StrFromAsc, 156],[StrFromAsc, 227],[StrFromAsc, 130]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 138],[StrFromAsc, 231],[StrFromAsc, 155],[StrFromAsc, 180],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 128]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 129],[StrFromAsc, 229],[StrFromAsc, 162],[StrFromAsc, 131],[StrFromAsc, 231],[StrFromAsc, 149],[StrFromAsc, 140],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 168],[StrFromAsc, 230],[StrFromAsc, 186],[StrFromAsc, 182],[StrFromAsc, 230],[StrFromAsc, 142],[StrFromAsc, 165],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 190],[StrFromAsc, 227],[StrFromAsc, 129],[StrFromAsc, 151],[StrFromAsc, 227],[StrFromAsc, 129]]]
+[VarSet, LQRCN151, [StrMerge, #LQRCN151, [StrFromAsc, 159],[StrFromAsc, 227],[StrFromAsc, 128],[StrFromAsc, 130]]]
+
+// -----------------------------------------------------------------------------
+// Installed worker and geometry exports use the same short directory.
+[RoutineDef, LQREnsurePaths,
+  [VarSet, LQRDIR, "C:/LQR/"]
+  [VarSet, LQRLAUNCHER, "C:/LQR/LqrLaunch.exe"]
+]
+
+// Stage trace. Overwrites one small file so a crash leaves the last
+// completed step on disk. Uses the block name and command order that ran
+// live in 1.3.2.
+[RoutineDef, LQRMark,
+  [VarSet, LQRSTAGETXT, [StrMerge, "LQR_STAGE ", LQRSTAGE, " phase ", LQRPHASE, " vstat ", LQRVSTAT, " ", #LQRPREFIX]]
+  [MemDelete, LQRBAT]
+  [MemCreate, LQRBAT, 4096, 0]
+  [VarSet, LQRBYTES, [MemWriteString, LQRBAT, #LQRSTAGETXT, 0]]
+  [VarSet, LQRBYTES, (LQRBYTES - 1)]
+  [MemResize, LQRBAT, LQRBYTES]
+  [MemSaveToFile, LQRBAT, #LQRSTAGEFILE, 1]
+  [MemDelete, LQRBAT]
+]
+
+// -----------------------------------------------------------------------------
+// ROUTINE: abort cleanly. Caller must set LQRMSG first.
+// -----------------------------------------------------------------------------
+[RoutineDef, LQRFail,
+  [NoteBar, ""]
+  [IShowActions, -1]
+  [NoteBar, #LQRMSG, 0]
+  [Exit]
+]
+
+// -----------------------------------------------------------------------------
+// ROUTINE: verify every ZBrush 2025 UI item path used below exists.
+// Critical ZRemesher switches accept both flat and nested path variants.
+// IMPORTANT (verified on 2025.0.1): Tool:* items only exist while a
+// PolyMesh3D is loaded in Edit mode. Without one, IExists returns 0 for all
+// of them and a naive check would report ~15 false "missing path" errors.
+// -----------------------------------------------------------------------------
+[RoutineDef, LQRSelfCheck,
+  [VarSet, LQRTMP, [GetPolyMesh3DArea]]
+  [If, (LQRTMP <= 0),
+    [VarSet, LQRMSG, [StrMerge, #LQRCN2, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRN, 0]
+  [If, [IExists, "Transform:Edit"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Masking:Clear"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Masking:GrowMask"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Masking:ShrinkMask"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Masking:BlurMask"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Visibility:HidePt"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Visibility:ShowPt"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:SubTool:Duplicate"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Import"], , [VarInc, LQRN]]
+  [If, [IExists, "Tool:Export"], , [VarInc, LQRN]]
+  // ZRemesher button: flat path is what ZBrush 2025 macros record.
+  [If, [IExists, "Tool:Geometry:ZRemesher"],
+    ,
+    [If, [IExists, "Tool:Geometry:ZRemesher:ZRemesher"],
+      ,
+      [VarInc, LQRN]
+    ]
+  ]
+  // FreezeBorder: accept flat or ZRemesher-subpalette nested path.
+  [If, [IExists, "Tool:Geometry:FreezeBorder"],
+    ,
+    [If, [IExists, "Tool:Geometry:ZRemesher:FreezeBorder"],
+      ,
+      [VarInc, LQRN]
+    ]
+  ]
+  [If, [IExists, "Tool:Geometry:Target Polygons Count"],
+    ,
+    [If, [IExists, "Tool:Geometry:ZRemesher:Target Polygons Count"],
+      ,
+      [VarInc, LQRN]
+    ]
+  ]
+  [If, [IExists, "Tool:Geometry:AdaptiveSize"],
+    ,
+    [If, [IExists, "Tool:Geometry:ZRemesher:AdaptiveSize"],
+      ,
+      [VarInc, LQRN]
+    ]
+  ]
+  [If, (LQRN > 0),
+    [VarSet, LQRMSG, [StrMerge, #LQRCN3, LQRN, #LQRCN4]]
+    [RoutineCall, LQRFail]
+  ]
+]
+
+// -----------------------------------------------------------------------------
+// Snapshot visibility by list position. Duplicate SubTools can share an ID.
+// -----------------------------------------------------------------------------
+[RoutineDef, LQRSnap,
+  [VarSet, LQRSUBCOUNT, [SubToolGetCount]]
+  [If, (LQRSUBCOUNT > 256), [VarSet, LQRSUBCOUNT, 256]]
+  [VarSet, LQRI, 0]
+  [If, (LQRSUBCOUNT > 0),
+    [Loop, LQRSUBCOUNT,
+      [VarSet, LQRSTATUS(LQRI), [SubToolGetStatus, LQRI]]
+      [VarInc, LQRI]
+    ]
+  ]
+]
+
+// -----------------------------------------------------------------------------
+// ROUTINE: show ONLY the SubTool whose index is in LQRKEEP.
+// OBJ export writes all VISIBLE SubTools into one file, so other SubTools must
+// be hidden or the validator would see duplicated / overlapping geometry.
+// Status bit 0x01 = SubTool eye.
+// -----------------------------------------------------------------------------
+[RoutineDef, LQRHideOthers,
+  [VarSet, LQRN, [SubToolGetCount]]
+  [VarSet, LQRI, 0]
+  [If, (LQRN > 0),
+    [Loop, LQRN,
+      [VarSet, LQRTMP, [SubToolGetStatus, LQRI]]
+      [If, (LQRI = LQRKEEP),
+        [If, ((LQRTMP & 1) = 0), [SubToolSetStatus, LQRI, (LQRTMP + 1)]]
+      ,
+        [If, ((LQRTMP & 1) = 1), [SubToolSetStatus, LQRI, (LQRTMP - 1)]]
+      ]
+      [VarInc, LQRI]
+    ]
+  ]
+  [IUpdate, 1, 1]
+]
+
+// -----------------------------------------------------------------------------
+// ROUTINE: restore the visibility state captured by LQRSnap.
+// -----------------------------------------------------------------------------
+[RoutineDef, LQRRestoreVis,
+  [VarSet, LQRI, 0]
+  [If, (LQRSUBCOUNT > 0),
+    [Loop, LQRSUBCOUNT,
+      [VarSet, LQRTMP, LQRI]
+      [If, ((LQRREADY = 1) * (LQRI >= LQRWORK)), [VarInc, LQRTMP]]
+      [SubToolSetStatus, LQRTMP, LQRSTATUS(LQRI)]
+      [VarInc, LQRI]
+    ]
+  ]
+  [IUpdate, 1, 1]
+]
+
+// -----------------------------------------------------------------------------
+// Run the worker. 1 = PASS  2 = FAIL  3 = unavailable  4 = import candidate.
+[RoutineDef, LQRValidate,
+  [RoutineCall, LQREnsurePaths]
+  [VarSet, LQRPIPE, [StrMerge, #LQRDIR, "lqr_run_pipeline.py"]]
+  [VarSet, LQRVSTAT, 3]
+  [VarSet, LQRHIT, [StrFind, " ", #LQRDIR]]
+  [If, ((LQRHIT < 0) * [FileExists, #LQRLAUNCHER] * [FileExists, #LQRAFTER]),
+    [If, [FileExists, #LQRREPORT], [FileDelete, #LQRREPORT]]
+    [VarSet, LQRSTAGE, 8] [RoutineCall, LQRMark]
+    [ShellExecute, #LQRLAUNCHER]
+    [VarSet, LQRSTAGE, 9] [RoutineCall, LQRMark]
+    [Loop, LQRWAITLOOPS,
+      [If, [FileExists, #LQRREPORT], [LoopExit], [Delay, 0.5]]
+    ]
+    [If, [FileExists, #LQRREPORT],
+      [VarSet, LQRLINE, ""]
+      [MemDelete, LQRREP]
+      [MemCreateFromFile, LQRREP, #LQRREPORT]
+      [MemReadString, LQRREP, LQRLINE, 0, 1]
+      [MemDelete, LQRREP]
+      [If, ([StrFind, "LQR_STATUS:PASS", #LQRLINE] = 0), [VarSet, LQRVSTAT, 1]]
+      [If, ([StrFind, "LQR_STATUS:FAIL", #LQRLINE] = 0), [VarSet, LQRVSTAT, 2]]
+      [If, ([StrFind, "LQR_STATUS:IMPORT", #LQRLINE] = 0), [VarSet, LQRVSTAT, 4]]
+    ]
+    [VarSet, LQRSTAGE, 10] [RoutineCall, LQRMark]
+  ]
+]
+
+[RoutineDef, LQRShowStatus,
+  [If, (LQRVSTAT = 2), [NoteBar, [StrMerge, #LQRCN15, " ", #LQRREPORT], 0]]
+  [If, (LQRVSTAT = 3), [NoteBar, #LQRCN16, 0]]
+]
+
+// Change only the eye bit. Folder and Boolean settings stay intact.
+[RoutineDef, LQREyeOff,
+  [VarSet, LQRTMP, [SubToolGetStatus, LQRKEEP]]
+  [If, ((LQRTMP & 1) = 1), [SubToolSetStatus, LQRKEEP, (LQRTMP - 1)]]
+]
+
+[RoutineDef, LQRRollback,
+  [If, ((LQRREADY = 1) * ([ToolGetActiveIndex] = LQRTOOL) * ([SubToolGetCount] = (LQRSUBCOUNT + 1))),
+    [RoutineCall, LQRRestoreVis]
+    [VarSet, LQRKEEP, LQRWORK]
+    [RoutineCall, LQREyeOff]
+    [SubToolSelect, LQRORIG]
+    [VarSet, LQRREADY, 0]
+    [IUpdate, 1, 1]
+  ,
+    [NoteBar, #LQRCN20, 0]
+  ]
+]
+
+[RoutineDef, LQRShowOriginal,
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRKEEP, LQRWORK]
+  [RoutineCall, LQREyeOff]
+  [SubToolSelect, LQRORIG]
+  [IUpdate, 1, 1]
+]
+
+[RoutineDef, LQRShowResult,
+  [SubToolSelect, LQRWORK]
+  [VarSet, LQRTMP, [SubToolGetStatus, LQRWORK]]
+  [If, ((LQRTMP & 1) = 0), [SubToolSetStatus, LQRWORK, (LQRTMP + 1)]]
+  [VarSet, LQRKEEP, LQRORIG]
+  [RoutineCall, LQREyeOff]
+  [IUpdate, 1, 1]
+]
+
+// Recovered output is applied only to the working duplicate.
+[RoutineDef, LQRApplyRecovery,
+  [VarSet, LQRVSTAT, 3]
+  [If, (([ToolGetActiveIndex] = LQRTOOL) * ([SubToolGetCount] = (LQRSUBCOUNT + 1)) * [FileExists, #LQRRECOVERED]),
+    [SubToolSelect, LQRWORK]
+    [VarSet, LQRTMP, [SubToolGetStatus, LQRWORK]]
+    [If, ((LQRTMP & 1) = 0), [SubToolSetStatus, LQRWORK, (LQRTMP + 1)]]
+    [If, [IExists, "Tool:Import:Tri2Quad"], [ISet, "Tool:Import:Tri2Quad", 0]]
+    [FileNameSetNext, #LQRRECOVERED]
+    [IPress, "Tool:Import"]
+    [IUpdate, 2, 1]
+    [VarSet, LQRSTAGE, 11] [RoutineCall, LQRMark]
+    [If, (([ToolGetActiveIndex] = LQRTOOL) * ([SubToolGetCount] = (LQRSUBCOUNT + 1)) * ([SubToolGetActiveIndex] = LQRWORK)),
+      [VarSet, LQRKEEP, LQRWORK]
+      [RoutineCall, LQRHideOthers]
+      [FileNameSetNext, #LQRROUNDTRIP]
+      [IPress, "Tool:Export"]
+      [VarSet, LQRSTAGE, 12] [RoutineCall, LQRMark]
+      [RoutineCall, LQRShowOriginal]
+      [If, [FileExists, #LQRROUNDTRIP],
+        [VarSet, LQRPHASE, 2]
+        [RoutineCall, LQRValidate]
+      ]
+    ,
+      [ToolSelect, LQRTOOL]
+    ]
+  ]
+]
+
+// ROUTINE: MAIN ENTRY POINT
+// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// ROUTINE: suggest a face target for the masked area and put it in the slider.
+// Exports the whole mesh and the masked part, then asks the worker (mode 3).
+// Nothing is duplicated or remeshed; the mask itself is left as painted.
+// -----------------------------------------------------------------------------
+[RoutineDef, LQRRecommend,
+  [IShowActions, 0]
+  [NoteBar, ""]
+  [VarSet, LQRREADY, 0]
+  [VarSet, LQRVSTAT, 0]
+  [VarSet, LQRPHASE, 0]
+  [VarSet, LQRN, [IGet, "Transform:Edit"]]
+  [If, (LQRN = 1),
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN22, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRAREAFULL, [GetPolyMesh3DArea]]
+  [If, (LQRAREAFULL <= 0),
+    [VarSet, LQRMSG, [StrMerge, #LQRCN24, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [RoutineCall, LQREnsurePaths]
+  [VarSet, LQRBASEIDX, [SubToolGetActiveIndex]]
+  [If, ([SubToolGetCount] > 256),
+    [VarSet, LQRMSG, "Too many SubTools for the visibility snapshot."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRPIPE, [StrMerge, #LQRDIR, "lqr_run_pipeline.py"]]
+  [If, ([FileExists, #LQRPIPE] * [FileExists, #LQRLAUNCHER]), ,
+    [VarSet, LQRMSG, "LocalQuadRetopo background files are missing. Re-run INSTALL.bat."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRSTAGE, 21] [RoutineCall, LQRMark]
+  [RoutineCall, LQRSnap]
+  [VarInc, LQRSERIAL]
+  // Mode 3 asks the worker for a recommendation only.
+  [VarSet, LQRPREFIX, [StrMerge, "lqr", [ZBrushInfo, 7], "_", [ZBrushInfo, 2], "_", LQRSERIAL, "_1_3_0.5_"]]
+  [VarSet, LQRBEFORE, [StrMerge, #LQRDIR, #LQRPREFIX, "before.obj"]]
+  [VarSet, LQRAFTER, [StrMerge, #LQRDIR, #LQRPREFIX, "after.obj"]]
+  [VarSet, LQRREPORT, [StrMerge, #LQRDIR, #LQRPREFIX, "report.txt"]]
+  [VarSet, LQRKEEP, LQRBASEIDX]
+  [RoutineCall, LQRHideOthers]
+  [If, [IExists, "Tool:Export:QUD"], [ISet, "Tool:Export:QUD", 1]]
+  [If, [IExists, "Tool:Export:TRI"], [ISet, "Tool:Export:TRI", 0]]
+  [If, [IExists, "Tool:Export:MRG"], [ISet, "Tool:Export:MRG", 0]]
+  [If, [IExists, "Tool:Export:GRP"], [ISet, "Tool:Export:GRP", 0]]
+  [If, [FileExists, #LQRBEFORE], [FileDelete, #LQRBEFORE]]
+  [FileNameSetNext, #LQRBEFORE]
+  [IPress, "Tool:Export"]
+  [VarSet, LQRSTAGE, 22] [RoutineCall, LQRMark]
+  // HidePt hides the unmasked polygons and keeps the mask.
+  [IPress, "Tool:Visibility:HidePt"]
+  [IUpdate, 2, 1]
+  [VarSet, LQRAREAVIS, [GetPolyMesh3DArea]]
+  [If, ((LQRAREAVIS <= 0) + (LQRAREAVIS >= (LQRAREAFULL * 0.999))),
+    [IPress, "Tool:Visibility:ShowPt"]
+    [RoutineCall, LQRRestoreVis]
+    [VarSet, LQRMSG, [StrMerge, #LQRCN45, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [If, [FileExists, #LQRAFTER], [FileDelete, #LQRAFTER]]
+  [FileNameSetNext, #LQRAFTER]
+  [IPress, "Tool:Export"]
+  // HidePt drops the mask. Only the masked part is visible now, so masking
+  // everything visible before showing the rest puts the mask back.
+  [If, [IExists, "Tool:Masking:MaskAll"], [IPress, "Tool:Masking:MaskAll"]]
+  [IPress, "Tool:Visibility:ShowPt"]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRSTAGE, 23] [RoutineCall, LQRMark]
+  [VarSet, LQRLINE, ""]
+  [RoutineCall, LQRValidate]
+  [VarSet, LQRRECN, 0]
+  [VarSet, LQRRISK, 0]
+  [VarSet, LQRCONT, 0]
+  [If, ([StrFind, "LQR_STATUS:RECOMMEND", #LQRLINE] = 0),
+    // "R1" after the count: the masked surface passes through itself.
+    [If, (([StrToAsc, #LQRLINE, 28] - 48) = 1), [VarSet, LQRRISK, 1]]
+    // "G1" after it: the area around the mask is a regular grid that the
+    // regular layout continues through the mask, without ZRemesher.
+    [If, (([StrToAsc, #LQRLINE, 31] - 48) = 1), [VarSet, LQRCONT, 1]]
+    // The count is five digits starting at character 21.
+    [VarSet, LQRI, 21]
+    [Loop, 5,
+      [VarSet, LQRDIGIT, ([StrToAsc, #LQRLINE, LQRI] - 48)]
+      [If, ((LQRDIGIT >= 0) * (LQRDIGIT <= 9)), [VarSet, LQRRECN, ((LQRRECN * 10) + LQRDIGIT)]]
+      [VarInc, LQRI]
+    ]
+  ]
+  [IShowActions, -1]
+  [If, (LQRQUIET = 1), ,
+    [If, (LQRRECN > 0),
+      [ISet, #LQRCN25, LQRRECN]
+      [NoteBar, [StrMerge, #LQRCN112, LQRRECN], 0]
+    ,
+      [NoteBar, [StrMerge, #LQRCN15, " ", #LQRREPORT], 0]
+    ]
+  ]
+  [VarSet, LQRQUIET, 0]
+  [VarSet, LQRSTAGE, 24] [RoutineCall, LQRMark]
+]
+
+[RoutineDef, LQRRun,
+  [IShowActions, 0]
+  [NoteBar, ""]
+  [VarSet, LQRREADY, 0]
+  [VarSet, LQRVSTAT, 0]
+  [VarSet, LQRPHASE, 1]
+
+  // ---- (A) Parameter validation ------------------------------------------
+  [VarSet, LQRN, [IGet, "Transform:Edit"]]
+  [If, (LQRN = 1),
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN22, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [If, [IsEnabled, "Tool:Geometry:ZRemesher"],
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN23, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRAREAFULL, [GetPolyMesh3DArea]]
+  [If, (LQRAREAFULL <= 0),
+    [VarSet, LQRMSG, [StrMerge, #LQRCN24, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  // Zero uses the default native target and automatic recovery density.
+  // A positive value is entered as faces.
+  [VarSet, LQRN, [IGet, #LQRCN25]]
+  [VarSet, LQRUSERT, LQRN]
+  [VarSet, LQRGRID, LQRWANT]
+  [VarSet, LQRAUTO, 0]
+  // Both layouts first run the Recommend check. It stops the run when no
+  // mask is drawn or the mask covers the whole SubTool (the honeycomb layout
+  // once took a whole SubTool on ZBrush 2022), leaves a solid mask on exactly
+  // the region it measured, and reports whether the masked surface passes
+  // through itself. The regular layout also takes its automatic target from
+  // it; the slider goes back to 0 when the run ends. A self-crossing mask
+  // leaves ZRemesher out and the honeycomb layout is used.
+  [VarSet, LQRQUIET, 1]
+  [If, ((LQRGRID = 1) * (LQRN < 0.5)), [VarSet, LQRAUTO, 1] [VarSet, LQRQUIET, 0]]
+  [RoutineCall, LQRRecommend]
+  [If, (LQRGRID = 1),
+    [IShowActions, 0]
+    [NoteBar, ""]
+    [VarSet, LQRREADY, 0]
+    [VarSet, LQRVSTAT, 0]
+    [VarSet, LQRPHASE, 1]
+    [VarSet, LQRN, [IGet, #LQRCN25]]
+    // A self-crossing mask keeps ZRemesher out; continuing a regular grid
+    // does not need ZRemesher, so the regular layout stays.
+    [If, ((LQRRISK = 1) * (LQRCONT = 0) * (LQRZR = 0)), [VarSet, LQRGRID, 0]]
+  ]
+  // Local ZRemesh always runs ZRemesher, so a self-crossing mask stops it:
+  // ZRemesher crashed ZBrush on such a patch.
+  [If, (LQRZR = 1),
+    [VarSet, LQRCONT, 0]
+    [If, (LQRRISK = 1),
+      [If, (LQRAUTO = 1), [ISet, #LQRCN25, 0]]
+      [VarSet, LQRMSG, [StrMerge, #LQRCN150, ""]]
+      [RoutineCall, LQRFail]
+    ]
+  ]
+  [VarSet, LQRMODE, 2]
+  [VarSet, LQRTARGET, 0.699]
+  [If, (LQRN > 0.5),
+    [VarSet, LQRMODE, 0]
+    [If, (LQRN < 100), [VarSet, LQRN, 100]]
+    [VarSet, LQRTARGET, (LQRN / 1000)]
+  ]
+  // Job settings read by the worker: mode 1 asks for the regular layout,
+  // and a target of 0.09 there means automatic.
+  [VarSet, LQRJOBMODE, LQRMODE]
+  [VarSet, LQRJOBT, LQRTARGET]
+  [If, (LQRGRID = 1),
+    [If, (LQRMODE = 2), [VarSet, LQRJOBT, 0.09]]
+    [VarSet, LQRJOBMODE, 1]
+    [If, (LQRZR = 1), [VarSet, LQRJOBMODE, 6]]
+  ]
+  [RoutineCall, LQREnsurePaths]
+
+  [RoutineCall, LQRSelfCheck]
+
+  // ---- (B) Identify the target and snapshot visibility --------------------
+  [VarSet, LQRBASEIDX, [SubToolGetActiveIndex]]
+  [VarSet, LQRTOOL, [ToolGetActiveIndex]]
+  [If, ([SubToolGetCount] > 256),
+    [VarSet, LQRMSG, "Too many SubTools for the visibility snapshot."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRPIPE, [StrMerge, #LQRDIR, "lqr_run_pipeline.py"]]
+  [If, ([FileExists, #LQRPIPE] * [FileExists, #LQRLAUNCHER]), ,
+    [VarSet, LQRMSG, "LocalQuadRetopo background files are missing. Re-run INSTALL.bat."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRSTAGE, 1] [RoutineCall, LQRMark]
+  [RoutineCall, LQRSnap]
+  [VarInc, LQRSERIAL]
+  [VarSet, LQRSETTINGS, [StrMerge, LQRRATIO, "_", LQRJOBMODE, "_", LQRJOBT, "_"]]
+  [VarSet, LQRPREFIX, [StrMerge, "lqr", [ZBrushInfo, 7], "_", [ZBrushInfo, 2], "_", LQRSERIAL, "_", #LQRSETTINGS]]
+  [VarSet, LQRBEFORE, [StrMerge, #LQRDIR, #LQRPREFIX, "before.obj"]]
+  [VarSet, LQRAFTER, [StrMerge, #LQRDIR, #LQRPREFIX, "after.obj"]]
+  [VarSet, LQRREPORT, [StrMerge, #LQRDIR, #LQRPREFIX, "report.txt"]]
+  [VarSet, LQRSELECTION, [StrMerge, #LQRDIR, #LQRPREFIX, "selection.obj"]]
+  [VarSet, LQRRECOVERED, [StrMerge, #LQRDIR, #LQRPREFIX, "recovered.obj"]]
+  [VarSet, LQRROUNDTRIP, [StrMerge, #LQRDIR, #LQRPREFIX, "roundtrip.obj"]]
+  [If, [FileExists, #LQRSELECTION], [FileDelete, #LQRSELECTION]]
+  [If, [FileExists, #LQRRECOVERED], [FileDelete, #LQRRECOVERED]]
+  [If, [FileExists, #LQRROUNDTRIP], [FileDelete, #LQRROUNDTRIP]]
+
+  // ---- (C) Export the ORIGINAL mesh for the locality comparison -----------
+  [VarSet, LQRN, [StrLength, #LQRBEFORE]]
+  [If, (LQRN > 0),
+    [VarSet, LQRKEEP, LQRBASEIDX]
+    [RoutineCall, LQRHideOthers]
+    [If, [FileExists, #LQRBEFORE], [FileDelete, #LQRBEFORE]]
+    // Best-effort export switches. Verified on 2025.0.1: only MRG is
+    // addressable via IExists here; QUD/TRI/GRP are silently skipped.
+    // OBJ export is quad-only by default in this build (24576/24576 quads
+    // measured), and lqr_validate.py re-checks every exported face anyway.
+    [If, [IExists, "Tool:Export:QUD"], [ISet, "Tool:Export:QUD", 1]]
+    [If, [IExists, "Tool:Export:TRI"], [ISet, "Tool:Export:TRI", 0]]
+    [If, [IExists, "Tool:Export:MRG"], [ISet, "Tool:Export:MRG", 0]]
+    [If, [IExists, "Tool:Export:GRP"], [ISet, "Tool:Export:GRP", 0]]
+    [FileNameSetNext, #LQRBEFORE]
+    [IPress, "Tool:Export"]
+    [RoutineCall, LQRRestoreVis]
+  ]
+  [VarSet, LQRSTAGE, 2] [RoutineCall, LQRMark]
+
+  // Make a working duplicate. The original remains available for rollback.
+  [IPress, "Tool:SubTool:Duplicate"]
+  // Duplicate inserts directly below the source, regardless of selection.
+  [If, ([SubToolGetCount] = (LQRSUBCOUNT + 1)),
+    [VarSet, LQRORIG, LQRBASEIDX]
+    [VarSet, LQRWORK, (LQRBASEIDX + 1)]
+    [SubToolSelect, LQRWORK]
+  ,
+    [VarSet, LQRMSG, "Could not create the working duplicate."]
+    [If, (LQRREADY = 1), [RoutineCall, LQRRollback]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRREADY, 1]
+  [VarSet, LQRSTAGE, 3] [RoutineCall, LQRMark]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRKEEP, LQRORIG]
+  [RoutineCall, LQREyeOff]
+
+  // Use the same mask refinement as the verified defaults.
+  [Loop, 3, [IPress, "Tool:Masking:GrowMask"]]
+  [Loop, 3, [IPress, "Tool:Masking:ShrinkMask"]]
+  [Loop, 2, [IPress, "Tool:Masking:BlurMask"]]
+
+  // ---- (H) Convert mask -> visibility. HidePt hides the UNMASKED polygons,
+  //         so exactly the brush-covered region stays visible. --------------
+  [IPress, "Tool:Visibility:HidePt"]
+  [IPress, "Tool:Masking:Clear"]
+  [IUpdate, 2, 1]
+
+  // Check that ZBrush shows part, but not all, of the surface.
+  [VarSet, LQRAREAVIS, [GetPolyMesh3DArea]]
+  [If, ((LQRAREAVIS <= 0) + (LQRAREAVIS >= (LQRAREAFULL * 0.999))),
+    [IPress, "Tool:Visibility:ShowPt"]
+    [VarSet, LQRMSG, [StrMerge, #LQRCN45, ""]]
+    [If, (LQRREADY = 1), [RoutineCall, LQRRollback]]
+    [RoutineCall, LQRFail]
+  ]
+  // Capture the actual mask scope before changing any topology.
+  [VarSet, LQRKEEP, LQRWORK]
+  [RoutineCall, LQRHideOthers]
+  [FileNameSetNext, #LQRSELECTION]
+  [IPress, "Tool:Export"]
+  [VarSet, LQRSTAGE, 4] [RoutineCall, LQRMark]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRKEEP, LQRORIG]
+  [RoutineCall, LQREyeOff]
+
+  // The honeycomb layout is built from the source surface alone, so
+  // ZRemesher is not run for it at all.
+  [If, (((LQRGRID = 1) * (LQRCONT = 0)) + (LQRZR = 1)),
+  // ---- (I) Configure ZRemesher. FreezeBorder is MANDATORY: it preserves the
+  //         border vertices and welds the quad patch back. ------------------
+  [If, [IExists, "Tool:Geometry:FreezeBorder"],
+    [ISet, "Tool:Geometry:FreezeBorder", 1]
+  ,
+    [If, [IExists, "Tool:Geometry:ZRemesher:FreezeBorder"],
+      [ISet, "Tool:Geometry:ZRemesher:FreezeBorder", 1]
+    ,
+      [VarSet, LQRMSG, [StrMerge, #LQRCN51, ""]]
+      [If, (LQRREADY = 1), [RoutineCall, LQRRollback]]
+      [RoutineCall, LQRFail]
+    ]
+  ]
+  [If, (LQRZR = 0),
+  [If, [IExists, "Tool:Geometry:FreezeGroups"], [ISet, "Tool:Geometry:FreezeGroups", 0]]
+  [If, [IExists, "Tool:Geometry:KeepGroups"],
+    [ISet, "Tool:Geometry:KeepGroups", 0]
+  ]
+  [If, [IExists, "Tool:Geometry:SmoothGroups"],
+    [ISet, "Tool:Geometry:SmoothGroups", 1]
+  ]
+  [If, [IExists, "Tool:Geometry:DetectEdges"], [ISet, "Tool:Geometry:DetectEdges", 0]]
+  [If, [IExists, "Tool:Geometry:AdaptiveSize"],
+    [ISet, "Tool:Geometry:AdaptiveSize", 10]
+  ,
+    [If, [IExists, "Tool:Geometry:ZRemesher:AdaptiveSize"],
+      [ISet, "Tool:Geometry:ZRemesher:AdaptiveSize", 10]
+    ]
+  ]
+  ]
+  [If, [IExists, "Tool:Geometry:Target Polygons Count"],
+    [ISet, "Tool:Geometry:Target Polygons Count", LQRTARGET]
+  ,
+    [If, [IExists, "Tool:Geometry:ZRemesher:Target Polygons Count"],
+      [ISet, "Tool:Geometry:ZRemesher:Target Polygons Count", LQRTARGET]
+    ]
+  ]
+
+  // ---- (J) Partial Mesh ZRemesher ----------------------------------------
+  // ZBrush remeshes ONLY visible polygons, keeps hidden topology untouched,
+  // welds with FreezeBorder and makes the whole model visible again.
+  [IPress, "Tool:Geometry:ZRemesher"]
+  [IUpdate, 3, 1]
+  ]
+  [IPress, "Tool:Visibility:ShowPt"]
+  [VarSet, LQRSTAGE, 5] [RoutineCall, LQRMark]
+
+  // Export the native candidate before deciding whether to apply recovery.
+  [SubToolSelect, LQRWORK]
+  [VarSet, LQRKEEP, LQRWORK]
+  [RoutineCall, LQRHideOthers]
+  [If, [FileExists, #LQRAFTER], [FileDelete, #LQRAFTER]]
+  [FileNameSetNext, #LQRAFTER]
+  [IPress, "Tool:Export"]
+  [VarSet, LQRSTAGE, 6] [RoutineCall, LQRMark]
+  [RoutineCall, LQRShowOriginal]
+  [VarSet, LQRSTAGE, 7] [RoutineCall, LQRMark]
+
+  [VarSet, LQRPHASE, 1]
+  [RoutineCall, LQRValidate]
+  [If, (LQRVSTAT = 4), [RoutineCall, LQRApplyRecovery]]
+  [If, (LQRVSTAT = 1), [RoutineCall, LQRShowResult], [RoutineCall, LQRRollback]]
+  [VarSet, LQRSTAGE, 13] [RoutineCall, LQRMark]
+  [If, (LQRAUTO = 1), [ISet, #LQRCN25, 0]]
+  [IShowActions, -1]
+  [RoutineCall, LQRShowStatus]
+  // Say why the regular layout was not used, when the run itself succeeded.
+  [If, ((LQRWANT = 1) * (LQRRISK = 1) * (LQRCONT = 0) * (LQRVSTAT = 1)), [NoteBar, #LQRCN122, 0]]
+  // The regular layout could not be built: say why; the model is unchanged.
+  [If, ((LQRVSTAT = 2) * ([StrFind, "LQR_STATUS:FAIL RG", #LQRLINE] = 0)), [NoteBar, #LQRCN130, 0]]
+  [If, ((LQRVSTAT = 1) * ([StrFind, "LQR_STATUS:PASS G", #LQRLINE] = 0)),
+    [NoteBar, #LQRCN131, 0]
+  ,
+    // A face target far from the recommendation for this mask.
+    [If, ((LQRVSTAT = 1) * (LQRUSERT > 0.5) * (LQRRECN > 0)),
+      [If, (((LQRUSERT * 3) < LQRRECN) + (LQRUSERT > (LQRRECN * 3))),
+        [NoteBar, [StrMerge, #LQRCN132, LQRUSERT, #LQRCN133, LQRRECN, #LQRCN134], 0]
+      ]
+    ]
+  ]
+  // Local ZRemesh: say which result was kept, or why nothing was changed.
+  [If, (LQRZR = 1),
+    [If, (LQRVSTAT = 1),
+      [If, ([StrFind, "LQR_STATUS:PASS B", #LQRLINE] = 0), [NoteBar, #LQRCN148, 0], [NoteBar, #LQRCN147, 0]]
+    ]
+    [If, ((LQRVSTAT = 2) * ([StrFind, "LQR_STATUS:FAIL ZR", #LQRLINE] = 0)), [NoteBar, #LQRCN149, 0]]
+  ]
+  [VarSet, LQRSTAGE, 14] [RoutineCall, LQRMark]
+]
+
+// -----------------------------------------------------------------------------
+// Local DynaMesh. DynaMesh remeshes a whole SubTool and needs a closed volume,
+// so the worker cuts the masked area with a margin out of the source and
+// closes it into a slab (mode 4). The working duplicate takes the slab and is
+// DynaMeshed; the worker keeps the part of that result on the masked surface
+// and joins it to the mask border (mode 5). The result is imported and
+// checked like every other layout.
+// -----------------------------------------------------------------------------
+// Import the slab into the working duplicate and DynaMesh it at LQRDYRES.
+// LQRDYQ receives the face count of the result, 0 when it did not run.
+[RoutineDef, LQRDynaSlab,
+  [VarSet, LQRDYQ, 0]
+  [If, (([ToolGetActiveIndex] = LQRTOOL) * ([SubToolGetCount] = (LQRSUBCOUNT + 1)) * [FileExists, #LQRSLAB]),
+    [SubToolSelect, LQRWORK]
+    [VarSet, LQRTMP, [SubToolGetStatus, LQRWORK]]
+    [If, ((LQRTMP & 1) = 0), [SubToolSetStatus, LQRWORK, (LQRTMP + 1)]]
+    // A duplicate of a DynaMesh SubTool is in DynaMesh mode: switch it off,
+    // so that the press below remeshes instead of switching it off.
+    [IUnPress, #LQRDM]
+    [If, [IExists, "Tool:Import:Tri2Quad"], [ISet, "Tool:Import:Tri2Quad", 0]]
+    [FileNameSetNext, #LQRSLAB]
+    [IPress, "Tool:Import"]
+    [IUpdate, 2, 1]
+    [If, (([ToolGetActiveIndex] = LQRTOOL) * ([SubToolGetCount] = (LQRSUBCOUNT + 1)) * ([SubToolGetActiveIndex] = LQRWORK)),
+      [IPress, "Tool:Visibility:ShowPt"]
+      [IPress, "Tool:Masking:Clear"]
+      [IUnPress, #LQRDM]
+      [If, ([IsEnabled, #LQRDM] * ([IGet, #LQRDM] = 0)),
+        [If, [IExists, "Tool:Geometry:DynaMesh:Project"], [ISet, "Tool:Geometry:DynaMesh:Project", 0]]
+        [If, [IExists, "Tool:Geometry:DynaMesh:Groups"], [ISet, "Tool:Geometry:DynaMesh:Groups", 0]]
+        [If, [IExists, "Tool:Geometry:DynaMesh:Polish"], [ISet, "Tool:Geometry:DynaMesh:Polish", 0]]
+        [If, [IExists, "Tool:Geometry:DynaMesh:Blur"], [ISet, "Tool:Geometry:DynaMesh:Blur", 0]]
+        [If, [IExists, #LQRDMRES], [ISet, #LQRDMRES, LQRDYRES]]
+        [IPress, #LQRDM]
+        [IUpdate, 2, 1]
+        [VarSet, LQRDYQ, 0]
+        [VarSet, LQRTMP, [Mesh3DGet, 1, , , LQRDYQ]]
+        [If, ((LQRTMP != 0) + ([IGet, #LQRDM] = 0)), [VarSet, LQRDYQ, 0]]
+      ]
+    ]
+  ]
+]
+
+[RoutineDef, LQRDyna,
+  [IShowActions, 0]
+  [NoteBar, ""]
+  [VarSet, LQRREADY, 0]
+  [VarSet, LQRVSTAT, 0]
+  [VarSet, LQRPHASE, 1]
+  [VarSet, LQRZR, 0]
+  [VarSet, LQRN, [IGet, "Transform:Edit"]]
+  [If, (LQRN = 1),
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN22, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [If, [IExists, #LQRDM],
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN145, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [If, [IsEnabled, #LQRDM],
+    ,
+    [VarSet, LQRMSG, [StrMerge, #LQRCN144, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRAREAFULL, [GetPolyMesh3DArea]]
+  [If, (LQRAREAFULL <= 0),
+    [VarSet, LQRMSG, [StrMerge, #LQRCN24, ""]]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRUSERT, [IGet, #LQRCN25]]
+  // The Recommend check stops on a missing or whole-SubTool mask and leaves
+  // a solid mask on exactly the region it measured.
+  [VarSet, LQRQUIET, 1]
+  [RoutineCall, LQRRecommend]
+  [IShowActions, 0]
+  [NoteBar, ""]
+  [VarSet, LQRREADY, 0]
+  [VarSet, LQRVSTAT, 0]
+  [VarSet, LQRPHASE, 1]
+  // Job target: 0.09 is automatic, otherwise thousands of faces.
+  [VarSet, LQRJOBT, 0.09]
+  [If, (LQRUSERT > 0.5),
+    [VarSet, LQRN, LQRUSERT]
+    [If, (LQRN < 100), [VarSet, LQRN, 100]]
+    [VarSet, LQRJOBT, (LQRN / 1000)]
+  ]
+  [RoutineCall, LQREnsurePaths]
+  [RoutineCall, LQRSelfCheck]
+  [VarSet, LQRBASEIDX, [SubToolGetActiveIndex]]
+  [VarSet, LQRTOOL, [ToolGetActiveIndex]]
+  [If, ([SubToolGetCount] > 256),
+    [VarSet, LQRMSG, "Too many SubTools for the visibility snapshot."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRPIPE, [StrMerge, #LQRDIR, "lqr_run_pipeline.py"]]
+  [If, ([FileExists, #LQRPIPE] * [FileExists, #LQRLAUNCHER]), ,
+    [VarSet, LQRMSG, "LocalQuadRetopo background files are missing. Re-run INSTALL.bat."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRSTAGE, 31] [RoutineCall, LQRMark]
+  [RoutineCall, LQRSnap]
+  // The prepare job (mode 4) and its follow-up (mode 5) share the head of
+  // their names; the follow-up takes the next serial number.
+  [VarSet, LQRHEAD, [StrMerge, "lqr", [ZBrushInfo, 7], "_", [ZBrushInfo, 2], "_"]]
+  [VarInc, LQRSERIAL]
+  [VarSet, LQRDYSER, (LQRSERIAL + 1)]
+  [VarSet, LQRPREFIX, [StrMerge, #LQRHEAD, LQRSERIAL, "_", LQRRATIO, "_4_", LQRJOBT, "_"]]
+  [VarSet, LQRBEFORE, [StrMerge, #LQRDIR, #LQRPREFIX, "before.obj"]]
+  [VarSet, LQRAFTER, [StrMerge, #LQRDIR, #LQRPREFIX, "after.obj"]]
+  [VarSet, LQRREPORT, [StrMerge, #LQRDIR, #LQRPREFIX, "report.txt"]]
+  [VarSet, LQRSLAB, [StrMerge, #LQRDIR, #LQRPREFIX, "slab.obj"]]
+  [If, [FileExists, #LQRSLAB], [FileDelete, #LQRSLAB]]
+
+  // Export the original for the worker.
+  [VarSet, LQRKEEP, LQRBASEIDX]
+  [RoutineCall, LQRHideOthers]
+  [If, [FileExists, #LQRBEFORE], [FileDelete, #LQRBEFORE]]
+  [If, [IExists, "Tool:Export:QUD"], [ISet, "Tool:Export:QUD", 1]]
+  [If, [IExists, "Tool:Export:TRI"], [ISet, "Tool:Export:TRI", 0]]
+  [If, [IExists, "Tool:Export:MRG"], [ISet, "Tool:Export:MRG", 0]]
+  [If, [IExists, "Tool:Export:GRP"], [ISet, "Tool:Export:GRP", 0]]
+  [FileNameSetNext, #LQRBEFORE]
+  [IPress, "Tool:Export"]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRSTAGE, 32] [RoutineCall, LQRMark]
+
+  // Working duplicate; the original stays for rollback.
+  [IPress, "Tool:SubTool:Duplicate"]
+  [If, ([SubToolGetCount] = (LQRSUBCOUNT + 1)),
+    [VarSet, LQRORIG, LQRBASEIDX]
+    [VarSet, LQRWORK, (LQRBASEIDX + 1)]
+    [SubToolSelect, LQRWORK]
+  ,
+    [VarSet, LQRMSG, "Could not create the working duplicate."]
+    [RoutineCall, LQRFail]
+  ]
+  [VarSet, LQRREADY, 1]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRKEEP, LQRORIG]
+  [RoutineCall, LQREyeOff]
+
+  // Same mask refinement as the other layouts, then mask -> visibility.
+  [Loop, 3, [IPress, "Tool:Masking:GrowMask"]]
+  [Loop, 3, [IPress, "Tool:Masking:ShrinkMask"]]
+  [Loop, 2, [IPress, "Tool:Masking:BlurMask"]]
+  [IPress, "Tool:Visibility:HidePt"]
+  [IPress, "Tool:Masking:Clear"]
+  [IUpdate, 2, 1]
+  [VarSet, LQRAREAVIS, [GetPolyMesh3DArea]]
+  [If, ((LQRAREAVIS <= 0) + (LQRAREAVIS >= (LQRAREAFULL * 0.999))),
+    [IPress, "Tool:Visibility:ShowPt"]
+    [VarSet, LQRMSG, [StrMerge, #LQRCN45, ""]]
+    [RoutineCall, LQRRollback]
+    [RoutineCall, LQRFail]
+  ]
+  // The masked faces go to the prepare job as its after.obj.
+  [VarSet, LQRKEEP, LQRWORK]
+  [RoutineCall, LQRHideOthers]
+  [If, [FileExists, #LQRAFTER], [FileDelete, #LQRAFTER]]
+  [FileNameSetNext, #LQRAFTER]
+  [IPress, "Tool:Export"]
+  [IPress, "Tool:Visibility:ShowPt"]
+  [RoutineCall, LQRRestoreVis]
+  [VarSet, LQRKEEP, LQRORIG]
+  [RoutineCall, LQREyeOff]
+  [VarSet, LQRSTAGE, 33] [RoutineCall, LQRMark]
+
+  // ---- Prepare: the worker writes the slab and the DynaMesh settings ------
+  [VarSet, LQRLINE, ""]
+  [RoutineCall, LQRValidate]
+  [VarSet, LQRDYRES, 0]
+  [VarSet, LQRDYQT, 0]
+  [If, ([StrFind, "LQR_STATUS:SLAB", #LQRLINE] = 0),
+    // "LQR_STATUS:SLAB RRRRR QQQQQQQQ": resolution, then the face count the
+    // slab should come back with.
+    [VarSet, LQRI, 16]
+    [Loop, 5,
+      [VarSet, LQRDIGIT, ([StrToAsc, #LQRLINE, LQRI] - 48)]
+      [If, ((LQRDIGIT >= 0) * (LQRDIGIT <= 9)), [VarSet, LQRDYRES, ((LQRDYRES * 10) + LQRDIGIT)]]
+      [VarInc, LQRI]
+    ]
+    [VarSet, LQRI, 22]
+    [Loop, 8,
+      [VarSet, LQRDIGIT, ([StrToAsc, #LQRLINE, LQRI] - 48)]
+      [If, ((LQRDIGIT >= 0) * (LQRDIGIT <= 9)), [VarSet, LQRDYQT, ((LQRDYQT * 10) + LQRDIGIT)]]
+      [VarInc, LQRI]
+    ]
+  ]
+  [If, ((LQRDYRES < 8) + (LQRDYQT < 1)),
+    [RoutineCall, LQRRollback]
+    [IShowActions, -1]
+    [If, (LQRVSTAT = 3), [NoteBar, #LQRCN16, 0], [NoteBar, [StrMerge, #LQRCN15, " ", #LQRREPORT], 0]]
+    [Exit]
+  ]
+  [VarSet, LQRSTAGE, 34] [RoutineCall, LQRMark]
+
+  // ---- DynaMesh the slab; correct the resolution once from the result ----
+  [RoutineCall, LQRDynaSlab]
+  [If, (LQRDYQ > 0),
+    [VarSet, LQRTMP, (LQRDYQT / LQRDYQ)]
+    [If, ((LQRTMP < 0.7) + (LQRTMP > 1.4)),
+      // Face count grows with the square of the resolution.
+      [VarSet, LQRSQ, 1]
+      [Loop, 12, [VarSet, LQRSQ, ((LQRSQ + (LQRTMP / LQRSQ)) / 2)]]
+      [VarSet, LQRDYRES, (LQRDYRES * LQRSQ)]
+      [If, (LQRDYRES < 16), [VarSet, LQRDYRES, 16]]
+      [If, (LQRDYRES > 4096), [VarSet, LQRDYRES, 4096]]
+      [VarSet, LQRSTAGE, 35] [RoutineCall, LQRMark]
+      [RoutineCall, LQRDynaSlab]
+    ]
+  ]
+  [If, (LQRDYQ <= 0),
+    [RoutineCall, LQRRollback]
+    [IShowActions, -1]
+    [NoteBar, #LQRCN146, 0]
+    [Exit]
+  ]
+  [VarSet, LQRSTAGE, 36] [RoutineCall, LQRMark]
+
+  // ---- Follow-up job: its after.obj is the DynaMesh of the slab ----------
+  [VarSet, LQRPREFIX, [StrMerge, #LQRHEAD, LQRDYSER, "_", LQRRATIO, "_5_", LQRJOBT, "_"]]
+  [VarSet, LQRSERIAL, LQRDYSER]
+  [VarSet, LQRBEFORE, [StrMerge, #LQRDIR, #LQRPREFIX, "before.obj"]]
+  [VarSet, LQRAFTER, [StrMerge, #LQRDIR, #LQRPREFIX, "after.obj"]]
+  [VarSet, LQRREPORT, [StrMerge, #LQRDIR, #LQRPREFIX, "report.txt"]]
+  [VarSet, LQRSELECTION, [StrMerge, #LQRDIR, #LQRPREFIX, "selection.obj"]]
+  [VarSet, LQRRECOVERED, [StrMerge, #LQRDIR, #LQRPREFIX, "recovered.obj"]]
+  [VarSet, LQRROUNDTRIP, [StrMerge, #LQRDIR, #LQRPREFIX, "roundtrip.obj"]]
+  [If, [FileExists, #LQRRECOVERED], [FileDelete, #LQRRECOVERED]]
+  [If, [FileExists, #LQRROUNDTRIP], [FileDelete, #LQRROUNDTRIP]]
+  [SubToolSelect, LQRWORK]
+  [VarSet, LQRKEEP, LQRWORK]
+  [RoutineCall, LQRHideOthers]
+  [If, [FileExists, #LQRAFTER], [FileDelete, #LQRAFTER]]
+  [FileNameSetNext, #LQRAFTER]
+  [IPress, "Tool:Export"]
+  // Leave DynaMesh mode, so the recovered mesh is never remeshed again.
+  [IUnPress, #LQRDM]
+  [RoutineCall, LQRShowOriginal]
+  [VarSet, LQRSTAGE, 37] [RoutineCall, LQRMark]
+
+  [VarSet, LQRPHASE, 1]
+  [RoutineCall, LQRValidate]
+  [If, (LQRVSTAT = 4), [RoutineCall, LQRApplyRecovery]]
+  [If, (LQRVSTAT = 1), [RoutineCall, LQRShowResult], [RoutineCall, LQRRollback]]
+  [VarSet, LQRSTAGE, 38] [RoutineCall, LQRMark]
+  [IShowActions, -1]
+  [RoutineCall, LQRShowStatus]
+  [If, (LQRVSTAT = 1), [NoteBar, #LQRCN151, 0]]
+  [If, ((LQRVSTAT = 2) * ([StrFind, "LQR_STATUS:FAIL DY", #LQRLINE] = 0)), [NoteBar, #LQRCN146, 0]]
+  [VarSet, LQRSTAGE, 39] [RoutineCall, LQRMark]
+]
+
+
+// -----------------------------------------------------------------------------
+// Compact panel. The mask is drawn with ZBrush's native masking controls.
+[ISubPalette, #LQRCN71]
+[ISlider, #LQRCN25, 0, 10, 0, 5000, #LQRCN88, , , 0]
+[IButton, #LQRCN110, #LQRCN111, [RoutineCall, LQRRecommend], 0, 1]
+[IButton, #LQRCN100, #LQRCN101, [VarSet, LQRWANT, 1] [VarSet, LQRZR, 0] [RoutineCall, LQRRun], 0, 1]
+[IButton, #LQRCN120, #LQRCN121, [VarSet, LQRWANT, 0] [VarSet, LQRZR, 0] [RoutineCall, LQRRun], 0, 1]
+[IButton, #LQRCN140, #LQRCN141, [VarSet, LQRWANT, 1] [VarSet, LQRZR, 1] [RoutineCall, LQRRun], 0, 1]
+[IButton, #LQRCN142, #LQRCN143, [RoutineCall, LQRDyna], 0, 1]
+[IButton, #LQRCN104, #LQRCN105, [RoutineCall, LQRRollback], 0, 1]
