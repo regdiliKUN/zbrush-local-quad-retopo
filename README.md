@@ -1,3 +1,5 @@
+**简体中文** | [English](README.en.md) | [日本語](README.ja.md)
+
 # LocalQuadRetopo · 局部四边重拓扑
 
 ZBrush 2022 / 2025 / 2026 plug-in that rebuilds **only the masked area** of a mesh as quads. The new patch welds to the existing mesh along the mask border. The existing surface stays in place. If an all-quad patch needs one more boundary vertex, the plug-in can share a midpoint with one adjacent face.
